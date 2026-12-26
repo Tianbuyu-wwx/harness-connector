@@ -7,6 +7,9 @@
 !/CHANGELOG.md
 !/SECURITY.md
 !/hc.py
+!/desktop/board.py
+!/desktop/LICENSE
+!/desktop/requirements.txt
 !/connector/*.py
 !/connector/*.yml
 !/tests/test_*.py

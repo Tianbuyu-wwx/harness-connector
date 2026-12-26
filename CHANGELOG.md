@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0
+
+- Added a separate GPLv3 Windows dashboard with compact layouts, status filters, read-only quota lookup and receipt review handoff.
+- Added local MCP and skill registration, safe reinstallation, a desktop shortcut and reproducible split source packages.
+- Verified GUI navigation against a disposable real task database. Added a dependency-only cache for the Windows GUI CI job.
+- Existing installations and private task data remain separate.
+
 ## 0.1.0
 
 - Added a Windows-first Codex task queue with separate return and review, six MCP tools and an offline CLI demo.

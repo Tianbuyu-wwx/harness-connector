@@ -1,0 +1,115 @@
+"""Register the extracted, user-owned installation. No elevation or secrets required."""
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "harness_connector"
+SKILL = "codex-harness-routing"
+
+
+def replace(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        stream.write(data)
+        temp = Path(stream.name)
+    try:
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def register(home):
+    home = Path(home)
+    config = home / "config.toml"
+    old = config.read_bytes() if config.exists() else b""
+    doc = tomllib.loads(old.decode("utf-8-sig"))
+    command = str(Path(sys.executable).resolve())
+    args = ["-I", "-B", "-X", "utf8", str(ROOT / "hc.py"), "serve"]
+    test = subprocess.run([command, *args[:-1], "connector_status"], capture_output=True, timeout=15)
+    if test.returncode or not json.loads(test.stdout).get("version"):
+        raise RuntimeError("core self-check failed")
+    start = "# BEGIN managed harness_connector"
+    end = "# END managed harness_connector"
+    section = "\n".join([start, "[mcp_servers.harness_connector]",
+                         "command = " + json.dumps(command, ensure_ascii=False),
+                         "args = " + json.dumps(args, ensure_ascii=False),
+                         "startup_timeout_sec = 15", end])
+    text = old.decode("utf-8-sig")
+    if start in text:
+        if text.count(start) != 1 or text.count(end) != 1 or text.index(end) <= text.index(start):
+            raise RuntimeError("invalid registration markers")
+        text = text[:text.index(start)] + section + text[text.index(end)+len(end):]
+    elif NAME in doc.get("mcp_servers", {}):
+        raise RuntimeError("existing unmanaged connector configuration")
+    else:
+        text = text.rstrip() + "\n\n" + section + "\n"
+    proposed = tomllib.loads(text)
+    if proposed["mcp_servers"][NAME]["args"] != args:
+        raise RuntimeError("configuration self-check failed")
+    dest = home / "skills" / SKILL / "SKILL.md"
+    src = ROOT / "skills" / SKILL / "SKILL.md"
+    if dest.exists() and start not in old.decode("utf-8-sig") and dest.read_bytes() != src.read_bytes():
+        raise RuntimeError("existing unmanaged skill")
+    changed = old != text.encode() or not dest.exists() or dest.read_bytes() != src.read_bytes()
+    if not changed:
+        return "already registered"
+    backup = home / "backups" / ("harness-connector-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    backup.mkdir(parents=True)
+    if old:
+        shutil.copy2(config, backup / "config.toml")
+    if dest.exists():
+        shutil.copy2(dest, backup / "SKILL.md")
+    if (config.read_bytes() if config.exists() else b"") != old:
+        raise RuntimeError("configuration changed during setup")
+    replace(dest, src.read_bytes())
+    try:
+        replace(config, text.encode())
+    except BaseException:
+        if (backup / "SKILL.md").exists():
+            replace(dest, (backup / "SKILL.md").read_bytes())
+        else:
+            dest.unlink(missing_ok=True)
+        raise
+    return "registered; reconnect Codex to load new MCP tools"
+
+
+def shortcut():
+    app = ROOT / "desktop/board.py"
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    if os.name != "nt" or not pythonw.is_file() or not app.is_file():
+        raise RuntimeError("Windows desktop package and pythonw are required")
+    subprocess.run([sys.executable, "-I", "-B", "-c", "from PyQt5 import QtWidgets"], check=True)
+    code = """
+$ErrorActionPreference = 'Stop'
+$ws = New-Object -ComObject WScript.Shell
+$path = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Codex 任务台.lnk'
+$link = $ws.CreateShortcut($path)
+if ((Test-Path -LiteralPath $path) -and $link.Description -ne 'Harness Connector') {throw 'Existing unmanaged shortcut'}
+$link.Description = 'Harness Connector'
+$link.TargetPath = $env:HC_GUI_PY
+$link.Arguments = '-I -B -X utf8 "' + $env:HC_GUI_APP + '"'
+$link.WorkingDirectory = Split-Path -Parent $env:HC_GUI_APP
+$ico = Join-Path $HOME 'AppData/Local/HarnessCenter/hub.ico'
+if (Test-Path -LiteralPath $ico) {$link.IconLocation = $ico}
+$link.Save()
+"""
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", code], check=True,
+                   env={**os.environ, "HC_GUI_PY": str(pythonw), "HC_GUI_APP": str(app)})
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--desktop", action="store_true")
+    cli.add_argument("--codex-home", type=Path, default=Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")))
+    options = cli.parse_args()
+    print(register(options.codex_home))
+    if options.desktop:
+        shortcut()

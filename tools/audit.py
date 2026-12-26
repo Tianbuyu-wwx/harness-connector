@@ -18,7 +18,7 @@ def approved(path):
     return re.fullmatch(
         r"(?:\.gitattributes|\.gitignore|README\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|"
         r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
-        r"tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
+        r"desktop/(?:board\.py|LICENSE|requirements\.txt)|tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
         r"\.github/workflows/ci\.yml)", path)
 
 
@@ -34,6 +34,8 @@ def audit():
             problems.append("unexpected size or binary")
             continue
         text = data.decode("utf-8")
+        if p == "desktop/LICENSE" and text.startswith("                    GNU GENERAL PUBLIC LICENSE"):
+            continue
         if PRIVATE.search(text) or re.search(r"(?i)\b[A-Z]:[\\/]|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|"
                                             r"\bHC-[0-9a-f]{12}\b|T-[0-9A-F]{10}\b", text):
             problems.append("possible private data in " + p)

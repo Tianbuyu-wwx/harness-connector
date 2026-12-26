@@ -1,0 +1,58 @@
+"""Offline tests of the optional desktop against a disposable real CLI."""
+import importlib.util
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from connector.core import Center
+
+
+@unittest.skipUnless(importlib.util.find_spec("PyQt5") and sys.platform == "win32", "optional Windows desktop")
+class BoardFlow(unittest.TestCase):
+    def test_view(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QTest
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
+        import board
+        app = board.QApplication.instance() or board.QApplication([])
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"HC_HOME": d}), \
+                patch.object(board, "HOME", Path(d)):
+            w = board.Board()
+            w.setAttribute(Qt.WA_DontShowOnScreen)
+            w.resize(610, 535)
+            w.show()
+            def until(condition):
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    QTest.qWait(80)
+                    if not w.jobs and condition():
+                        return
+                self.fail("window did not reach expected state")
+            try:
+                until(lambda: w.demo.isVisible())
+                self.assertFalse(w.rail.isVisible())
+                w.demo.click()
+                until(lambda: w.current and w.current["state"] == "returned")
+                self.assertIn("2 + 3", w.body.toPlainText())
+                self.assertTrue(w.action.isVisible())
+                w.back.click()
+                self.assertTrue(w.rail.isVisible())
+                w.resize(1090, 680)
+                w.open_item()
+                self.assertTrue(w.paper.isVisible() and w.rail.isVisible())
+                center = Center(d, spawn=False)
+                center.review(w.current["id"], "approve", "verified")
+                w.refresh()
+                until(lambda: w.current["state"] == "approved")
+                self.assertFalse(w.action.isVisible())
+                w.search.setText("not-a-match")
+                self.assertEqual(w.listing.count(), 0)
+                w.search.clear()
+                until(lambda: w.listing.count() == 1)
+            finally:
+                w.close()
+                QTest.qWait(200)

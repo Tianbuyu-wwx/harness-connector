@@ -2,9 +2,24 @@
 
 [![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)
 
-**0.1.0 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
+**0.2.0 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
 
 Local-first task dispatch for Codex. One optional worker is enough. Single-user, Windows-first. The offline demo and tests do not require provider credentials.
+
+## 安装和桌面
+
+从 [Releases](https://github.com/Tianbuyu-wwx/harness-connector/releases) 下载 core 源码包并核对 SHA256SUMS，解压到长期保留的目录。可选的 desktop 源码包解压到同一位置。已安装 Python 3.11 或 3.12 的 Windows 用户在目录内运行以下命令。桌面安装只需选第二组。
+
+```powershell
+# 仅核心
+python -I -B tools/install.py
+
+# 核心和桌面
+python -m pip install -r desktop/requirements.txt
+python -I -B tools/install.py --desktop
+```
+
+安装器先备份用户配置并注册 MCP 服务和路由技能。重新连接 Codex 后在对话里直接给任务。桌面快捷方式“Codex 任务台”按需查看进度、回执和额度，独立启动时“新任务”提供复制到 Codex 的指令。安装器不会自动更新、注册开机启动或更改旧项目库。可选桌面源码依 [GPLv3](desktop/LICENSE) 发布，PyQt5 及其依赖由用户独立安装。
 
 ## 开始
 
