@@ -33,23 +33,33 @@ def preflight(end):
     return meter
 
 
-def hermes(prompt):
-    # Isolate private imports in an interpreter owned by Hermes.
+def hermes_boot():
+    # Hermes may replace the process during bootstrap. Do this before consuming stdin.
     os.environ["HERMES_HOME"] = str(HERMES)
     sys.path.insert(0, str(HROOT))
     with contextlib.redirect_stdout(sys.stderr):
         import hermes_bootstrap  # noqa: F401
+
+
+def hermes(prompt):
+    require(prompt.strip(), "Hermes 未收到任务材料，未调用模型")
+    with contextlib.redirect_stdout(sys.stderr):
         from run_agent import AIAgent
         from hermes_cli.config import load_config
         from hermes_constants import resolve_reasoning_config
         cfg = load_config()
+        policy = ("你是离线资料整理员。回答所需的材料已全部给出。没有终端、文件、网络等工具。"
+                  "不要尝试工具调用或输出工具标记。仅返回 JSON 对象，例如 "
+                  '{"status":"done","answer":"根据材料整理的成品","evidence":"材料中的核查依据"}。'
+                  "依据不足时 status 使用 blocked。")
         agent = AIAgent(model=MODEL, provider="opencode-go", **{"api_key": quota.binding("hermes")},
                         base_url="https://opencode.ai/zen/go/v1", api_mode="chat_completions",
-                        platform="acp", quiet_mode=True, enabled_toolsets=[], max_iterations=2,
+                        platform="acp", quiet_mode=True, enabled_toolsets=[], max_iterations=1,
+                        ephemeral_system_prompt=policy, request_overrides={"response_format": {"type": "json_object"}},
                         skip_context_files=True, skip_memory=True, skip_background_review=True,
                         load_soul_identity=False, reasoning_config=resolve_reasoning_config(cfg, MODEL))
         require(not agent.tools and not agent.valid_tool_names, "Hermes 工具隔离未生效")
-        result = agent.run_conversation(user_message=prompt)
+        result = agent.run_conversation(user_message=prompt, system_message=policy)
         require(not result.get("error") and result.get("final_response"), "Hermes 未返回结果")
         return result["final_response"]
 
@@ -113,7 +123,8 @@ def invoke(end, goal, material, progress, run):
         answer = re.split(r"(?im)^💭\s*\*\*(?:推理|Reasoning)[:：]?\*\*", answer, maxsplit=1)[0].strip()
         if answer.startswith(("```", "~~~")):
             answer = "\n".join(answer.splitlines()[1:-1]).strip()
-        require("<think>" not in answer.lower(), "返回值含未分离的内部内容")
+        require(not re.search(r"(?i)<(?:think\b|[|｜]?DSML|tool_call|function_call)|\"tool_calls\"\s*:", answer),
+                "执行端未提供成品或请求了额外工具，未执行工具，未自动重试")
     except (ValueError, IndexError, TypeError):
         raise Stop("执行端传输格式不完整，未重试") from None
     try:

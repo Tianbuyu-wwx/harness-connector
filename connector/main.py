@@ -99,6 +99,8 @@ def serve(c):
 def main(argv):
     try:
         if argv and argv[0] == "_agent":
+            if argv[1] == "hermes":
+                agents.hermes_boot()
             prompt = sys.stdin.read()
             answer = {"hermes": agents.hermes, "dsh": agents.dsh}[argv[1]](prompt)
             print("\nHC_RESULT=" + json.dumps(answer, ensure_ascii=True), flush=True)

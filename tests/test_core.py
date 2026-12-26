@@ -66,6 +66,8 @@ class QueueTest(unittest.TestCase):
             self.c.dispatch("page-" + str(i), "demo", "task")
         page = self.c.status(limit=50)["tasks"]
         self.assertEqual(len(page), 50)
+        self.assertTrue(self.c.status(limit=50)["has_older"])
+        self.assertFalse(self.c.status(limit=50, before=51)["has_older"])
         self.assertEqual(len(self.c.status(before=page[-1]["cursor"])["tasks"]), 5)
 
     def test_authority(self):

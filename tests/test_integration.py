@@ -144,3 +144,29 @@ class Integration(unittest.TestCase):
         r = agents.invoke("hermes", "x", "y", lambda x: None, lambda *a: raw)
         self.assertIsNone(r["evidence"])
         self.assertEqual(r["format"], "unverified_text")
+
+    def test_tool_markup_is_never_a_result(self):
+        for content in ["<｜DSML｜ calls>", "<tool_call>", "<think>private</think>", "<function_call>"]:
+            framed = "HC_RESULT=" + json.dumps(content)
+            with self.assertRaises(Stop):
+                agents.invoke("hermes", "x", "y", lambda x: None, lambda *a: framed)
+
+    def test_boot_before_input(self):
+        from connector.main import main
+        events = []
+        class Input:
+            def read(self):
+                events.append("input")
+                return "sample"
+        def reply(data):
+            events.append(data)
+            return "ok"
+        with patch.object(agents, "hermes_boot", side_effect=lambda: events.append("boot")), \
+             patch.object(agents, "hermes", side_effect=reply), patch("sys.stdin", Input()), \
+             patch("sys.stdout", io.StringIO()):
+            self.assertEqual(main(["_agent", "hermes"]), 0)
+        self.assertEqual(events, ["boot", "input", "sample"])
+
+    def test_empty_material_before_import(self):
+        with self.assertRaises(Stop):
+            agents.hermes("")

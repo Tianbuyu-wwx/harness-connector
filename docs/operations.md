@@ -42,3 +42,9 @@ CI 使用全新环境和合成数据。核心没有需要缓存的第三方包�
 卸载时先关闭界面与任务进程。在 Codex 配置中仅移除 managed harness_connector 的 BEGIN 至 END 块，同时移除名为 codex-harness-routing 的技能和创建的快捷方式，最后移走本版本程序目录。不要覆盖之后新增的其他配置。用户状态目录保留，按个人需要单独处理。
 
 仓库维护者运行 `python tools/bundle.py` 从暂存区生成两个独立源码包和摘要清单。桌面以 CLI JSON 调用核心，支持 `HC_ENTRY`、`HC_PYTHON` 选择已安装的另一个核心路径和解释器。CI 只缓存 PyQt 安装依赖，按系统、解释器和依赖清单区分。绝不缓存用户目录、运行工件或数据库。
+
+## 资料处理与离线核查
+
+Hermes 安装可能在启动阶段替换 Python 进程。适配器等待初始化结束后再读取任务内容。未分离的工具请求或内部内容被阻断。仅有普通文本时标记缺少独立证据，等待主会话核对。任务标题应尽量短，材料只放需要检查的内容。桌面收到下载回执后可以打开用户本机的下载目录。
+
+发布前执行 `python -B tools/audit.py --release`、`python -B tools/bundle.py`、`python -B tools/check_bundle.py`。维护环境额外需要 PyYAML。安装用户无需安装这个检查依赖。

@@ -188,15 +188,17 @@ class Board(QWidget):
         self.title = label("", 21, "#182942", True)
         self.title.setWordWrap(True)
         self.title.setMaximumHeight(85)
+        self.title.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.body = QTextBrowser()
         self.body.setOpenLinks(False)
         self.body.setAccessibleName("回执与任务进度")
         self.copy_id = button("复制编号", self.copy)
         self.cancel = button("取消任务", self.request_cancel)
+        self.output = button("打开下载目录", self.artifacts)
         self.action = button("复制总审指令", self.copy_review, True)
         self.task = add(frame("v", "task", (26, 22, 26, 20), 14),
                         add(frame("h", "meta"), self.back, self.owner, self.state, None, self.idtag),
-                        self.title, (self.body, 1), add(frame("h", "buttons"), self.copy_id, None, self.cancel, self.action))
+                        self.title, (self.body, 1), add(frame("h", "buttons"), self.copy_id, None, self.output, self.cancel, self.action))
         self.empty_title = label("从 Codex 发出第一单", 22, "#192d46", True)
         self.empty_hint = label("在对话里描述目标，执行进度与总审结果会显示在这里。")
         self.empty_hint.setWordWrap(True)
@@ -267,9 +269,9 @@ class Board(QWidget):
         self.ends = data["installed"]
         self.avail.setText("    ".join(tag + ("  已发现" if self.ends[k] else "  未检测到")
                                        for k, tag in (("hermes", "Hermes"), ("dsh", "DSH"))))
-        self.pager.setVisible(bool(self.pages) or len(self.rows) == 50)
+        self.pager.setVisible(bool(self.pages) or data.get("has_older", False))
         self.prev.setEnabled(bool(self.pages))
-        self.next.setEnabled(len(self.rows) == 50)
+        self.next.setEnabled(data.get("has_older", False))
         self.populate()
 
     def more(self):
@@ -337,6 +339,7 @@ class Board(QWidget):
         self.selected = self.listing.item(i).data(Qt.UserRole)
         if not self.current or self.selected != self.current["id"]:
             self.cancel.hide()
+            self.output.hide()
             self.action.setEnabled(False)
             self.copy_id.setEnabled(False)
             self.body.clear()
@@ -352,7 +355,9 @@ class Board(QWidget):
         self.current = t
         self.paper.setCurrentIndex(1)
         self.owner.setText(ROLES[t["kind"]])
-        self.title.setText(t["title"])
+        text = t["title"]
+        width = max(360, self.paper.width() - 70)
+        self.title.setText(self.title.fontMetrics().elidedText(text, Qt.ElideRight, width * 2))
         self.title.setToolTip(t["title"])
         self.idtag.setText(t["id"])
         self.state.setText(STATES[t["state"]])
@@ -360,6 +365,7 @@ class Board(QWidget):
         self.action.setEnabled(True)
         self.copy_id.setEnabled(True)
         self.body.setHtml(task_body(t))
+        self.output.setVisible(t["kind"] == "download" and bool((t.get("receipt") or {}).get("items")))
         self.cancel.setVisible(t["state"] in ("running", "queued"))
         self.action.setVisible(t["state"] in ("returned", "blocked"))
         self.action.setText("复制排查指令" if t["state"] == "blocked" else "复制总审指令")
@@ -397,6 +403,13 @@ class Board(QWidget):
         self.search.clear()
         self.refresh()
         self.open_item()
+
+    def artifacts(self):
+        path = HOME / "artifacts"
+        if path.is_dir():
+            os.startfile(path)
+        else:
+            self.notice("找不到本机下载目录，请核对状态目录或重新下载。")
 
     def copy(self):
         QApplication.clipboard().setText(self.current["id"])

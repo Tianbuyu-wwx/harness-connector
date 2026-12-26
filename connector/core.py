@@ -80,9 +80,11 @@ class Center:
                 FROM task WHERE rowid<? ORDER BY rowid DESC LIMIT ?""",
                 (before if before is not None else 2**63-1, limit))
             tasks = [dict(r) for r in rows]
+            older = bool(tasks and c.execute("SELECT 1 FROM task WHERE rowid<? LIMIT 1",
+                                             (tasks[-1]["cursor"],)).fetchone())
             live = c.execute("SELECT beat FROM lease").fetchone()[0] > time.time() - 90
         result = {"version": VERSION, "model": MODEL, "installed": agents.available(),
-                  "worker": live, "tasks": tasks}
+                  "worker": live, "tasks": tasks, "has_older": older}
         if meter:
             result["quota"] = agents.quota.check(meter)
         return result
@@ -163,9 +165,13 @@ class Center:
         require(type(seconds) is int and 0 <= seconds <= 55, "等待时间超出范围")
         self.wake()
         deadline = time.monotonic() + seconds
+        reconnect = time.monotonic() + 8
         n = 0
         while True:
             t = self.get(id)
+            if t["state"] == "queued" and time.monotonic() >= reconnect:
+                self.wake()
+                reconnect = time.monotonic() + 8
             last = t["events"][-1]
             if emit and last["n"] != n:
                 n = last["n"]

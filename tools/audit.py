@@ -6,7 +6,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-from connector import VERSION
+from connector import VERSION, MODEL
 from connector.shared import PRIVATE
 
 
@@ -16,7 +16,7 @@ def git(*args):
 
 def approved(path):
     return re.fullmatch(
-        r"(?:\.gitattributes|\.gitignore|README\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|"
+        r"(?:\.gitattributes|\.gitignore|README\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|Setup\.ps1|AGENTS\.md|"
         r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
         r"desktop/(?:board\.py|LICENSE|requirements\.txt)|tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
         r"\.github/workflows/ci\.yml)", path)
@@ -53,6 +53,8 @@ def audit():
     for p in ("README.md", "CHANGELOG.md"):
         if VERSION.encode() not in git("show", ":" + p):
             problems.append("update " + p)
+    if git("show", ":connector/model.yml").count(MODEL.encode()) != 2:
+        problems.append("check default execution model")
     if problems:
         raise SystemExit("\n".join(problems))
     print(f"Index checked: {len(paths)} allowlisted UTF-8 files for {VERSION}")

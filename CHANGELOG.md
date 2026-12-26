@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.0
+
+- Fixed Hermes startup on installations that re-execute Python. Read task data after bootstrap and reject empty input before invoking a model.
+- Added structured response guidance, blocked tool markup, and verified a real research handoff with an independently checked count.
+- Added a Windows setup helper, tested extracted release payloads in CI, documented migration and rollback, and improved task pagination and download access.
+- Verified standalone command execution and an external waiting task beyond five minutes without a model call.
+
 ## 0.2.1
 
 - Fixed YAML quoting for the Windows GUI dependency installation. The 0.2.0 workflow failed to parse before jobs started.
