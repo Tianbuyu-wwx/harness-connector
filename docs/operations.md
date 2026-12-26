@@ -1,0 +1,36 @@
+# 使用与运维
+
+## 接入 Codex
+
+在用户配置中添加独立服务，替换下例占位符。保持已有配置不变。首启自动建库。调用 `connector_status` 查看本页任务与安装探测，`meter` 可选 hermes 或 dsh。安装状态只代表入口存在。
+
+```toml
+[mcp_servers.harness_connector]
+command = "<absolute-python>"
+args = ["-I", "-B", "-X", "utf8", "<absolute-hc.py>", "serve"]
+```
+
+Hermes 使用默认本机安装的 venv 和受限 AIAgent，关闭工具与记忆。DSH 通过 CLI 的 ACP 配置启动独立会话。默认使用各端本地已配置的 OpenCode Go 凭据。服务端没有提供确切的模型或用量回报时保持未知。具体订阅窗口及可能的超额行为参考 [Go 文档](https://opencode.ai/docs/console/go/)。
+
+## 配方
+
+在终端登记，有效期为秒。名称使用小写英文开头的标识符。现有名字不会覆盖，变更前先撤销。每次登记前核对范围。
+
+```powershell
+python hc.py allow mytest run 3600 ./trusted_test.py
+python hc.py allow monitor watch 7200 12345
+python hc.py allow readings download 3600 ./approved.json
+python hc.py revoke mytest
+```
+
+运行配方绑定登记时的解释器、脚本和参数，工作目录为脚本目录。监测登记绑定 PID 与创建时间。示例 PID 要替换为已核对的作业。有效期限制启动和运行等待时间。撤销阻止新任务，已经开始的作业须单独取消。下载清单为下列格式，支持 pdf、json 和带表头的 UTF-8 csv，可选 sha256。每批最多 30 个，每项 32 MiB，拒绝跳转。示例使用保留域名，实际使用替换为审核过的公开来源。
+
+```json
+[{"type":"pdf","url":"https://example.org/paper.pdf"}]
+```
+
+调用 `dispatch` 时传 `kind`、`title` 和唯一 `request_id`。本地任务指定 `recipe`，模型任务只给 `material`。同一个请求复用原号。`task_wait` 最多等待 55 秒，断线后按编号使用 `task_get`。`review` 接受 approve 或 return 以及审查意见 note。取消通过 `cancel`。用 CLI 时可以用 stdin 输入 JSON，再运行 `python hc.py dispatch -`。
+
+Windows 默认数据目录为 `%USERPROFILE%/AppData/Local/HarnessConnector`，`HC_HOME` 可以指定独立状态根目录。下载在 artifacts 目录。备份前停止作业、关闭服务，再复制完整状态目录。中断后重新连接，超过租约且无可确认结果的任务留待核查。缓存通过重新计算摘要验证，移除缓存前确认没有运行中下载。
+
+CI 使用全新环境和合成数据。核心没有需要缓存的第三方包。每次发布前核对实际暂存区、版本、README、变更说明与测试。

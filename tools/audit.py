@@ -1,0 +1,49 @@
+"""Check the actual Git index. Do not print offending text in CI logs."""
+import re
+import subprocess
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root))
+from connector import VERSION
+from connector.shared import PRIVATE
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=root)
+
+
+def approved(path):
+    return re.fullmatch(
+        r"(?:\.gitattributes|\.gitignore|README\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|"
+        r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
+        r"tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
+        r"\.github/workflows/ci\.yml)", path)
+
+
+def audit():
+    paths = git("ls-files", "-z").decode().strip("\0").split("\0")
+    problems = []
+    for p in paths:
+        if not approved(p) or git("ls-files", "--stage", "--", p).startswith(b"120"):
+            problems.append("unapproved file or link")
+            continue
+        data = git("show", ":" + p)
+        if len(data) > 250000 or b"\0" in data:
+            problems.append("unexpected size or binary")
+            continue
+        text = data.decode("utf-8")
+        if PRIVATE.search(text) or re.search(r"(?i)\b[A-Z]:[\\/]|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|"
+                                            r"\bHC-[0-9a-f]{12}\b|T-[0-9A-F]{10}\b", text):
+            problems.append("possible private data in " + p)
+    for p in ("README.md", "CHANGELOG.md"):
+        if VERSION.encode() not in git("show", ":" + p):
+            problems.append("update " + p)
+    if problems:
+        raise SystemExit("\n".join(problems))
+    print(f"Index checked: {len(paths)} allowlisted UTF-8 files for {VERSION}")
+
+
+if __name__ == "__main__":
+    audit()
