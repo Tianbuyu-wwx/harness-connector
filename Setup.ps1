@@ -1,6 +1,7 @@
 # Windows source install. Keep the extracted directory in place.
 [CmdletBinding()]
-param([switch]$Desktop, [string]$Python, [switch]$CheckOnly)
+param([switch]$Desktop, [string]$Python, [switch]$CheckOnly,
+      [ValidateSet('auto','hermes','dsh','local')][string]$Endpoint)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = $PSScriptRoot
@@ -27,6 +28,7 @@ if ($Desktop -and -not (Test-Path -LiteralPath $requirements)) {
 }
 if ($CheckOnly) { Write-Output 'Setup prerequisites ready'; return }
 $options = @()
+if ($Endpoint) { $options += @('--endpoint', $Endpoint.ToLowerInvariant()) }
 if ($Desktop) {
     $venv = Join-Path $root '.venv'
     & $Python -I -B -m venv $venv

@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)
 
-**0.3.1 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
+**0.4.0 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
 
 Local-first task dispatch for Codex. One optional worker is enough. Single-user, Windows-first. The offline demo and tests do not require provider credentials.
 
@@ -20,6 +20,17 @@ python -I -B tools/install.py --desktop
 ```
 
 安装器先备份用户配置并注册 MCP 服务和路由技能。重新连接 Codex 后在对话里直接给任务。桌面快捷方式“Codex 任务台”按需查看进度、回执和额度，在“新任务”里可以直接运行已批准的本地配方，或复制给 Codex 的指令。安装器不会自动更新、注册开机启动或更改旧项目库。可选桌面源码依 [GPLv3](desktop/LICENSE) 发布，PyQt5 及其依赖由用户独立安装。
+
+## 选择一个执行端
+
+| 目标 | Windows PowerShell 安装命令 |
+| --- | --- |
+| 只用 Hermes 处理资料 | `.\Setup.ps1 -Endpoint hermes` |
+| 只用 DSH 排查代码 | `.\Setup.ps1 -Endpoint dsh` |
+| 只执行已批准的本地任务 | `.\Setup.ps1 -Endpoint local` |
+| 两端按安装情况自动发现 | `.\Setup.ps1 -Endpoint auto` |
+
+需要看板时再加 `-Desktop`。已经安装后，从“接单与额度”切换，或运行 `python hc.py endpoint hermes`。禁用端不探测、不查额度、不接收模型任务。缺少执行端时由主会话接回，已批准的本地运行、下载和监测仍然可用。已有进程的监测不占用模型和脚本的执行位置。
 
 从原 dsh-hermes-link 切换请读 [迁移与回退](docs/migration.md)。新版不会导入旧会话或读取已有任务库。
 

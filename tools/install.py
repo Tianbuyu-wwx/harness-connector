@@ -26,16 +26,22 @@ def replace(path, data):
         temp.unlink(missing_ok=True)
 
 
-def register(home):
+def register(home, endpoint=None):
     home = Path(home)
     config = home / "config.toml"
     old = config.read_bytes() if config.exists() else b""
     doc = tomllib.loads(old.decode("utf-8-sig"))
     command = str(Path(sys.executable).resolve())
     args = ["-I", "-B", "-X", "utf8", str(ROOT / "hc.py"), "serve"]
-    test = subprocess.run([command, *args[:-1], "connector_status"], capture_output=True, timeout=15)
-    if test.returncode or not json.loads(test.stdout).get("version"):
-        raise RuntimeError("core self-check failed")
+    def check():
+        probe = [command, *args[:-1]]
+        if endpoint is not None:
+            update = subprocess.run([*probe, "endpoint", endpoint], capture_output=True, timeout=15)
+            if update.returncode:
+                raise RuntimeError("Cannot switch endpoints. Finish pending model requests first.")
+        test = subprocess.run([*probe, "connector_status"], capture_output=True, timeout=15)
+        if test.returncode or not json.loads(test.stdout).get("version"):
+            raise RuntimeError("core self-check failed")
     start = "# BEGIN managed harness_connector"
     end = "# END managed harness_connector"
     section = "\n".join([start, "[mcp_servers.harness_connector]",
@@ -58,6 +64,7 @@ def register(home):
     src = ROOT / "skills" / SKILL / "SKILL.md"
     if dest.exists() and start not in old.decode("utf-8-sig") and dest.read_bytes() != src.read_bytes():
         raise RuntimeError("existing unmanaged skill")
+    check()
     changed = old != text.encode() or not dest.exists() or dest.read_bytes() != src.read_bytes()
     if not changed:
         return "already registered"
@@ -108,8 +115,9 @@ $link.Save()
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--desktop", action="store_true")
+    cli.add_argument("--endpoint", choices=("auto", "hermes", "dsh", "local"))
     cli.add_argument("--codex-home", type=Path, default=Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")))
     options = cli.parse_args()
-    print(register(options.codex_home))
+    print(register(options.codex_home, options.endpoint))
     if options.desktop:
         shortcut()

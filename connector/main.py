@@ -20,7 +20,7 @@ def tool(desc, required="", **props):
 
 
 TOOLS = {
-    "connector_status": tool("本机队列、安装探测与已登记的 actions 名称。meter 仅在需要时查询指定端的 Go 用量。",
+    "connector_status": tool("本机队列、当前允许的 routes 与已登记的 actions 名称。禁用的执行端不探测不查询。meter 仅在需要时查询指定端的 Go 用量。",
                              meter=enum("hermes", "dsh"), limit=I, before=I),
     "dispatch": tool("仅由 Codex 发起。research 给 Hermes，code 给 DSH，title 写清目标，material 只填获准摘录。"
                      "模型请求使用额度。download/run/watch 只执行本机已批准的具名配方。demo 为无费用演示。"
@@ -106,7 +106,7 @@ def main(argv):
             print("\nHC_RESULT=" + json.dumps(answer, ensure_ascii=True), flush=True)
             return 0
         parser = argparse.ArgumentParser(description="Harness Connector " + VERSION)
-        parser.add_argument("op", choices=[*TOOLS, "serve", "allow", "revoke", "_worker"])
+        parser.add_argument("op", choices=[*TOOLS, "serve", "allow", "revoke", "endpoint", "_worker"])
         parser.add_argument("args", nargs=argparse.REMAINDER)
         a = parser.parse_args(argv)
         c = Center()
@@ -116,7 +116,11 @@ def main(argv):
         if a.op == "_worker":
             c.worker()
             return 0
-        if a.op == "allow":
+        if a.op == "endpoint":
+            require(len(a.args) == 1, "endpoint auto|hermes|dsh|local")
+            mode = json.loads(sys.stdin.read()).get("mode") if a.args[0] == "-" else a.args[0]
+            data = c.select_endpoint(mode)
+        elif a.op == "allow":
             require(len(a.args) >= 4, "allow NAME run|watch|download SECONDS SCRIPT|PID|MANIFEST [ARG...]")
             data = runners.allow(a.args[0], a.args[1], a.args[3:], int(a.args[2]))
         elif a.op == "revoke":

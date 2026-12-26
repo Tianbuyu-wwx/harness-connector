@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.0
+
+- Added persistent Hermes-only, DSH-only, local-only and automatic modes to Windows setup and the optional desktop. Disabled endpoints are skipped by discovery, quota lookup and dispatch. The MCP API can read but cannot modify this setting.
+- Waiting for an existing process no longer occupies the serial execution lane. Prevent duplicate watchers of the same process even under different recipe names.
+- Reap finished workers in long-running MCP servers without blocking client disconnect.
+- Added upgrade, MCP, process-lifetime and desktop mode tests. Validate all four modes against extracted packages.
+
 ## 0.3.1
 
 - Show approved action names, types and expiry in Codex and the desktop without including paths, parameters or credentials.

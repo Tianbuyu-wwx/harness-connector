@@ -39,7 +39,13 @@ def check():
                                input=json.dumps(data) if data else "", encoding="utf8")
             return p.stdout
 
-        cli("tools/install.py", "--codex-home", str(root / "profile"))
+        for endpoint in ("dsh", "hermes", "local", "auto"):
+            cli("tools/install.py", "--codex-home", str(root / "profile"), "--endpoint", endpoint)
+            status = json.loads(cli("hc.py", "connector_status"))
+            assert status["endpoint"] == endpoint
+            for end, found in status["installed"].items():
+                if endpoint not in (end, "auto"):
+                    assert not found and end not in status["routes"].values()
         task = json.loads(cli("hc.py", "dispatch", "-", data={
             "kind": "demo", "title": "example", "request_id": "bundle-1"}))
         res = json.loads(cli("hc.py", "task_wait", "-", data={"id": task["id"]}))
@@ -47,7 +53,11 @@ def check():
         done = json.loads(cli("hc.py", "review", "-", data={
             "id": task["id"], "decision": "approve", "note": "verified example"}))
         assert done["state"] == "approved"
-        assert json.loads(cli("hc.py", "connector_status"))["worker"] is False
+        for _ in range(20):
+            if not json.loads(cli("hc.py", "connector_status"))["worker"]:
+                break
+        else:
+            raise AssertionError("worker did not release the queue")
         print("Extracted core and desktop sources, install, dispatch, result and review verified")
 
 

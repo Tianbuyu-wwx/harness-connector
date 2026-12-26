@@ -1,4 +1,5 @@
 """SQLite-backed serial queue. Return and review are separate transitions."""
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import contextmanager
 import json
 import os
@@ -8,6 +9,7 @@ import secrets
 import sqlite3
 import subprocess
 import tempfile
+from threading import Thread
 import time
 
 from . import agents, runners, VERSION, MODEL
@@ -25,6 +27,7 @@ CREATE INDEX IF NOT EXISTS queue ON task(state,created);
 CREATE INDEX IF NOT EXISTS recent ON task(created DESC);
 CREATE TABLE IF NOT EXISTS lease(single INTEGER PRIMARY KEY, key TEXT, beat REAL);
 INSERT OR IGNORE INTO lease VALUES(1,'',0);
+CREATE TABLE IF NOT EXISTS preference(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 PRAGMA user_version=1;
 """
 
@@ -38,7 +41,7 @@ class Center:
         with self.connect() as c:
             ver = c.execute("PRAGMA user_version").fetchone()[0]
             require(ver in (0, 1), "数据库来自较新版本")
-            if not ver:
+            if not ver or not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preference'").fetchone():
                 c.commit()
                 c.execute("PRAGMA journal_mode=WAL")
                 c.executescript(SCHEMA)
@@ -70,6 +73,25 @@ class Center:
         require(row is not None, "找不到任务")
         return row
 
+    @staticmethod
+    def mode(c):
+        row = c.execute("SELECT value FROM preference WHERE key='endpoint'").fetchone()
+        return row[0] if row else "auto"
+
+    @classmethod
+    def require_enabled(cls, c, end):
+        require(cls.mode(c) in ("auto", end), "执行端未启用，请由 Codex 接回或在本机调整接单设置")
+
+    def select_endpoint(self, mode):
+        require(mode in ("hermes", "dsh", "auto", "local"), "请选择 hermes、dsh、auto 或 local")
+        with self.connect(True) as c:
+            if self.mode(c) != mode:
+                busy = c.execute("""SELECT 1 FROM task WHERE kind IN ('research','code')
+                                    AND state IN ('queued','running') LIMIT 1""").fetchone()
+                require(not busy, "模型任务尚未结束，完成或取消后再切换")
+                c.execute("INSERT OR REPLACE INTO preference VALUES('endpoint',?)", (mode,))
+        return {"endpoint": mode}
+
     def status(self, meter=None, limit=30, before=None):
         require(type(limit) is int and 1 <= limit <= 50, "页长须在 1 至 50")
         require(not meter or meter in AGENTS.values(), "未知执行端")
@@ -83,9 +105,15 @@ class Center:
             older = bool(tasks and c.execute("SELECT 1 FROM task WHERE rowid<? LIMIT 1",
                                              (tasks[-1]["cursor"],)).fetchone())
             live = c.execute("SELECT beat FROM lease").fetchone()[0] > time.time() - 90
-        result = {"version": VERSION, "model": MODEL, "installed": agents.available(),
+            mode = self.mode(c)
+            if meter:
+                self.require_enabled(c, meter)
+        available = agents.available(mode)
+        result = {"version": VERSION, "model": MODEL, "installed": available, "endpoint": mode,
+                  "routes": {kind: end for kind, end in AGENTS.items() if available[end]},
                   "worker": live, "tasks": tasks, "has_older": older, "actions": runners.approved_actions()}
         if meter:
+            require(available[meter], "未发现接单端，请先核对安装")
             result["quota"] = agents.quota.check(meter)
         return result
 
@@ -123,11 +151,22 @@ class Center:
             return self.get(prior["id"])
         meter = None
         if kind in AGENTS:
+            with self.connect() as c:
+                self.require_enabled(c, AGENTS[kind])
             meter = agents.preflight(AGENTS[kind])
         elif kind != "demo":
-            _, binding = runners.approval(recipe, kind)
+            spec, binding = runners.approval(recipe, kind)
+            if kind == "watch":
+                payload["watch_id"] = digest(encode([spec["pid"], spec["birth"]]).encode())
         ident = "HC-" + secrets.token_hex(6)
         with self.connect(True) as c:
+            if kind in AGENTS:
+                self.require_enabled(c, AGENTS[kind])
+            if kind == "watch":
+                existing = c.execute("""SELECT id FROM task WHERE kind='watch' AND state IN ('queued','running')
+                    AND request_id<>? AND json_extract(input, '$.watch_id')=? LIMIT 1""",
+                                     (request_id, payload["watch_id"])).fetchone()
+                require(not existing, "已有任务正在监测同一进程，请接续现有记录")
             if binding:
                 busy = c.execute("""SELECT id FROM task WHERE binding=? AND request_id<>?
                                     AND state IN ('queued','running') LIMIT 1""", (binding, request_id)).fetchone()
@@ -193,9 +232,11 @@ class Center:
             if c.execute("SELECT beat FROM lease").fetchone()[0] > time.time() - 90:
                 return
         flags = HIDDEN | (subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0)
-        subprocess.Popen(python("_worker"), cwd=self.root, creationflags=flags,
-                         env={**os.environ, "HC_HOME": str(self.root)}, close_fds=True,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = subprocess.Popen(python("_worker"), cwd=self.root, creationflags=flags,
+                                env={**os.environ, "HC_HOME": str(self.root)}, close_fds=True,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Reap the child in a long-lived server, without tying its lifetime to a short CLI call.
+        Thread(target=proc.wait, daemon=True).start()
 
     def worker(self):
         key = secrets.token_hex(12)
@@ -207,16 +248,32 @@ class Center:
                 self.event(c, row[0], "blocked", "上次执行中断，状态和用量待核对，未重跑")
                 c.execute("UPDATE task SET input='{}' WHERE id=?", (row[0],))
         try:
-            while True:
-                with self.connect(True) as c:
-                    if c.execute("SELECT key FROM lease").fetchone()[0] != key:
-                        return
-                    t = c.execute("SELECT * FROM task WHERE state='queued' ORDER BY rowid LIMIT 1").fetchone()
-                    if not t:
-                        c.execute("UPDATE lease SET key='',beat=0")
-                        return
-                    self.event(c, t["id"], "running", "已接单")
-                self.execute(t, key)
+            # Waiting on an existing process must not occupy the one paid/compute lane.
+            # Each live watch holds exactly one wait handle. Idle threads exit with the worker.
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                pending = {}
+                while True:
+                    for future in list(pending):
+                        if future.done():
+                            pending.pop(future)
+                            future.result()
+                    watches = sum(pending.values())
+                    lane_free = len(pending) == watches
+                    with self.connect(True) as c:
+                        if c.execute("SELECT key FROM lease").fetchone()[0] != key:
+                            return
+                        t = c.execute("""SELECT * FROM task WHERE state='queued'
+                            AND ((kind='watch' AND ?) OR (kind!='watch' AND ?))
+                            ORDER BY rowid LIMIT 1""", (watches < 4, lane_free)).fetchone()
+                        if not t and not pending:
+                            c.execute("UPDATE lease SET key='',beat=0")
+                            return
+                        if t:
+                            self.event(c, t["id"], "running", "已接单")
+                    if t:
+                        pending[pool.submit(self.execute, t, key)] = t["kind"] == "watch"
+                    elif pending:
+                        wait(pending, timeout=2.0, return_when=FIRST_COMPLETED)
         finally:
             with self.connect(True) as c:
                 c.execute("UPDATE lease SET key='',beat=0 WHERE key=?", (key,))
@@ -247,6 +304,8 @@ class Center:
             data = json.loads(t["input"])
             if kind in AGENTS:
                 end = AGENTS[kind]
+                with self.connect() as c:
+                    self.require_enabled(c, end)
                 progress("复核接单端额度")
                 meter = agents.preflight(end)
                 with self.connect(True) as c:

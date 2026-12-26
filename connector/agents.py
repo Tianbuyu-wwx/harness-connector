@@ -21,13 +21,18 @@ def dsh_path():
     return DSH if DSH.is_file() else Path(shutil.which("dsh.cmd") or shutil.which("dsh") or "missing")
 
 
-def available():
-    return {"hermes": HPY.is_file() and (HROOT / "run_agent.py").is_file(),
-            "dsh": dsh_path().is_file()}
+def installed(end):
+    if end == "hermes":
+        return HPY.is_file() and (HROOT / "run_agent.py").is_file()
+    return end == "dsh" and dsh_path().is_file()
+
+
+def available(mode="auto"):
+    return {end: mode in ("auto", end) and installed(end) for end in ("hermes", "dsh")}
 
 
 def preflight(end):
-    require(available()[end], "未找到目标端，请检查安装")
+    require(installed(end), "未找到目标端，请检查安装")
     meter = quota.check(end)
     require(meter["decision"] == "meter_ok", "额度检查未通过 · " + meter["reason"])
     return meter

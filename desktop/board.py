@@ -150,7 +150,8 @@ class Board(QWidget):
         if not icon("codex").isNull():
             logo.setPixmap(icon("codex").pixmap(29, 29))
         self.avail = label("", 13)
-        self.probe = button("查额度", self.meters)
+        self.mode = "auto"
+        self.probe = button("接单与额度", self.meters)
         self.reload = button("刷新", self.refresh)
         self.compose = button("＋  新任务", self.new, True)
         root.addWidget(add(frame("h", "header", (20, 14, 20, 14)), logo, self.brand, None,
@@ -269,8 +270,10 @@ class Board(QWidget):
         self.rows = data["tasks"]
         self.actions = data.get("actions", [])
         self.ends = data["installed"]
+        self.mode = data.get("endpoint", "auto")
         self.avail.setText("    ".join(tag + ("  已发现" if self.ends[k] else "  未检测到")
-                                       for k, tag in (("hermes", "Hermes"), ("dsh", "DSH"))))
+                                       for k, tag in (("hermes", "Hermes"), ("dsh", "DSH"))
+                                       if self.mode in ("auto", k)) or "仅本机任务")
         self.pager.setVisible(bool(self.pages) or data.get("has_older", False))
         self.prev.setEnabled(bool(self.pages))
         self.next.setEnabled(data.get("has_older", False))
@@ -429,11 +432,31 @@ class Board(QWidget):
 
     def meters(self):
         menu = QMenu(self)
+        menu.setAttribute(Qt.WA_DeleteOnClose)
+        menu.setObjectName("endpoints")
+        for mode, text in (("auto", "自动检测两端"), ("hermes", "只用 Hermes"),
+                           ("dsh", "只用 DSH"), ("local", "仅本机任务")):
+            action = menu.addAction(text)
+            action.setCheckable(True)
+            action.setChecked(mode == self.mode)
+            action.setData(mode)
+            action.triggered.connect(lambda _, m=mode: self.switch_endpoint(m))
+        if any(getattr(self, "ends", {}).values()):
+            menu.addSeparator()
         for end, name in (("hermes", "Hermes"), ("dsh", "DSH")):
-            act = menu.addAction(icon(end), name + "  ·  OpenCode Go")
-            act.setEnabled(getattr(self, "ends", {}).get(end, False))
-            act.triggered.connect(lambda _, k=end: self.read_meter(k))
+            if getattr(self, "ends", {}).get(end):
+                act = menu.addAction(icon(end), "查看 " + name + " 额度")
+                act.triggered.connect(lambda _, k=end: self.read_meter(k))
         menu.popup(self.probe.mapToGlobal(self.probe.rect().bottomLeft()))
+
+    def switch_endpoint(self, mode):
+        def done(data):
+            self.notice({"local": "仅运行本机任务，已关闭模型外派。",
+                         "hermes": "只使用 Hermes，代码任务由 Codex 接回。",
+                         "dsh": "只使用 DSH，资料任务由 Codex 接回。",
+                         "auto": "已恢复自动检测，缺少一端时仍可工作。"}[data["endpoint"]])
+            self.refresh()
+        self.request("endpoint", {"mode": mode}, done)
 
     def read_meter(self, end):
         def render(data):
