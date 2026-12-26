@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.1
+
+- Show approved action names, types and expiry in Codex and the desktop without including paths, parameters or credentials.
+- Start an approved local action from the dashboard and block duplicate submissions of an in-flight recipe.
+- Added a full Qt action-selection test and coverage for revocation and duplicate dispatch.
+
 ## 0.3.0
 
 - Fixed Hermes startup on installations that re-execute Python. Read task data after bootstrap and reject empty input before invoking a model.

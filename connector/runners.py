@@ -160,6 +160,25 @@ def approval(name, kind):
     return spec, digest(raw)
 
 
+def approved_actions():
+    """List only active names, types and expiry. Never disclose arguments or targets."""
+    items = []
+    for path in sorted((HOME / "approved").glob("*.json")):
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 100000:
+                continue
+            name = path.stem
+            if recipe(name) != path:
+                continue
+            data = json.loads(path.read_bytes())
+            kind, expiry = data["kind"], data["expires"]
+            if kind in ("download", "watch", "run") and type(expiry) is int and expiry > time.time():
+                items.append({"name": name, "kind": kind, "expires": expiry})
+        except (KeyError, TypeError, ValueError, OSError, Stop):
+            continue
+    return items
+
+
 def stop_owned(p):
     if p.poll() is not None:
         return

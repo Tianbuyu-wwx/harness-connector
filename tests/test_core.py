@@ -108,6 +108,25 @@ class QueueTest(unittest.TestCase):
                 self.assertEqual(self.c.row(c, t["id"])["input"], "{}")
         self.assertEqual(model.call_count, 2)
 
+    def test_actions_disclose_no_paths_and_busy_owner(self):
+        from connector import runners
+        with patch.object(runners, "HOME", self.c.root):
+            f = self.c.root / "test.py"
+            f.write_text("print(1)", "utf8")
+            runners.allow("verify", "run", [str(f), "hidden-arg"], 60)
+            actions = self.c.status()["actions"]
+            self.assertEqual(set(actions[0]), {"name", "kind", "expires"})
+            self.assertEqual(actions[0]["name"], "verify")
+            self.assertNotIn("hidden-arg", json.dumps(actions))
+            one = self.c.dispatch("check-1", "run", "check", recipe="verify")
+            self.assertEqual(self.c.dispatch("check-1", "run", "check", recipe="verify")["id"], one["id"])
+            with self.assertRaises(Stop):
+                self.c.dispatch("check-2", "run", "check", recipe="verify")
+            runners.recipe("verify").unlink()
+            self.assertEqual(self.c.status()["actions"], [])
+            self.c.worker()
+            self.assertEqual(self.c.get(one["id"])["state"], "blocked")
+
     def test_no_credentials_in_prompt(self):
         with self.assertRaises(Stop):
             self.c.dispatch("secret", "research", "review", "api_key=" + "X" * 24)

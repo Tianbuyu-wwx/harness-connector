@@ -84,7 +84,7 @@ class Center:
                                              (tasks[-1]["cursor"],)).fetchone())
             live = c.execute("SELECT beat FROM lease").fetchone()[0] > time.time() - 90
         result = {"version": VERSION, "model": MODEL, "installed": agents.available(),
-                  "worker": live, "tasks": tasks, "has_older": older}
+                  "worker": live, "tasks": tasks, "has_older": older, "actions": runners.approved_actions()}
         if meter:
             result["quota"] = agents.quota.check(meter)
         return result
@@ -128,6 +128,10 @@ class Center:
             _, binding = runners.approval(recipe, kind)
         ident = "HC-" + secrets.token_hex(6)
         with self.connect(True) as c:
+            if binding:
+                busy = c.execute("""SELECT id FROM task WHERE binding=? AND request_id<>?
+                                    AND state IN ('queued','running') LIMIT 1""", (binding, request_id)).fetchone()
+                require(not busy, "同一配方已经在途，请先查看现有任务")
             c.execute("""INSERT OR IGNORE INTO task(id,request_id,signature,kind,title,state,created,input,binding,meter)
                         VALUES(?,?,?,?,?,'queued',?,?,?,?)""",
                       (ident, request_id, signature, kind, title, time.time(), encode(payload), binding,

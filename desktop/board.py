@@ -136,6 +136,7 @@ class Board(QWidget):
         self.resize(1080, 724)
         self.setMinimumSize(532, 474)
         self.rows, self.current, self.jobs = [], None, {}
+        self.actions = []
         self.selected = None
         self.detail = False
         self.cursor = None
@@ -266,6 +267,7 @@ class Board(QWidget):
 
     def render(self, data):
         self.rows = data["tasks"]
+        self.actions = data.get("actions", [])
         self.ends = data["installed"]
         self.avail.setText("    ".join(tag + ("  已发现" if self.ends[k] else "  未检测到")
                                        for k, tag in (("hermes", "Hermes"), ("dsh", "DSH"))))
@@ -448,18 +450,58 @@ class Board(QWidget):
         self.request("connector_status", {"meter": end, "limit": 1}, render, "quota")
 
     def new(self):
+        self.request("connector_status", {"limit": 1}, self.compose_dialog, "new_task")
+
+    def compose_dialog(self, data):
+        self.actions = data.get("actions", [])
         win = QDialog(self)
         win.setAttribute(Qt.WA_DeleteOnClose)
-        win.setWindowTitle("交给 Codex 安排")
-        win.resize(510, 285)
+        win.setWindowTitle("新建任务")
+        win.resize(520, 320)
         lay = QVBoxLayout(win)
         lay.setContentsMargins(20, 20, 20, 20)
         goal = QPlainTextEdit()
         goal.setPlaceholderText("具体目标、可用材料与验收要求")
+        select = QComboBox()
+        select.setAccessibleName("选择任务方式或已登记的本地配方")
+        select.addItem("交给 Codex 安排")
+        for row in self.actions:
+            select.addItem(ROLES[row["kind"]] + "  ·  " + row["name"] + "  ·  到期 " + stamp(row["expires"]), row)
+        select.addItem("运行离线示例", {"kind": "demo"})
+        hint = label("", 13)
+        hint.setWordWrap(True)
         lay.addWidget(label("你想完成什么？", 19, "#182942", True))
+        lay.addWidget(select)
         lay.addWidget(goal)
-        lay.addWidget(label("复制后发送到 Codex。此处不会直接调用模型。", 13))
+        lay.addWidget(hint)
+        def update():
+            row = select.currentData()
+            goal.setVisible(not row)
+            win.resize(520, 225 if row else 320)
+            if not row:
+                hint.setText("直接在 Codex 对话里说出目标即可派单，也可以在这里起草后复制发送。")
+                submit.setText("复制给 Codex")
+            elif row["kind"] == "demo":
+                hint.setText("用示例数据检查本机队列，不调用模型，不改动项目。")
+                submit.setText("运行示例")
+            else:
+                hint.setText({"run": "立即在本机执行已登记的 Python 脚本，使用你的系统权限。请确认信任该脚本。",
+                              "watch": "只监测登记的进程，不重复启动作业。取消监测不会停止原进程。",
+                              "download": "将已批准清单中的文件下载到本机，复用校验通过的缓存。"}[row["kind"]]
+                             + " 不调用模型，结果仍待 Codex 总审。")
+                submit.setText("确认执行")
         def copy():
+            row = select.currentData()
+            if row:
+                if row["kind"] == "demo":
+                    self.example()
+                else:
+                    args = {"kind": row["kind"], "recipe": row["name"],
+                            "title": ROLES[row["kind"]] + " · " + row["name"],
+                            "request_id": "local-" + uuid.uuid4().hex}
+                    self.request("dispatch", args, self.submitted)
+                win.accept()
+                return
             if not goal.toPlainText().strip():
                 goal.setFocus()
                 return
@@ -467,7 +509,10 @@ class Board(QWidget):
                                               goal.toPlainText().strip())
             self.notice("已复制任务，发送到 Codex 后才会执行。")
             win.accept()
-        lay.addWidget(add(frame("h", "actions"), None, button("取消", win.reject), button("复制给 Codex", copy, True)))
+        submit = button("复制给 Codex", copy, True)
+        lay.addWidget(add(frame("h", "actions"), None, button("取消", win.reject), submit))
+        select.currentIndexChanged.connect(update)
+        update()
         win.open()
         goal.setFocus()
 

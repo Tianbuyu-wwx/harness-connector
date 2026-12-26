@@ -20,7 +20,7 @@ def tool(desc, required="", **props):
 
 
 TOOLS = {
-    "connector_status": tool("本机队列与安装探测。meter 仅在需要时查询指定端的 Go 用量。",
+    "connector_status": tool("本机队列、安装探测与已登记的 actions 名称。meter 仅在需要时查询指定端的 Go 用量。",
                              meter=enum("hermes", "dsh"), limit=I, before=I),
     "dispatch": tool("仅由 Codex 发起。research 给 Hermes，code 给 DSH，title 写清目标，material 只填获准摘录。"
                      "模型请求使用额度。download/run/watch 只执行本机已批准的具名配方。demo 为无费用演示。"

@@ -53,6 +53,20 @@ class BoardFlow(unittest.TestCase):
                 self.assertEqual(w.listing.count(), 0)
                 w.search.clear()
                 until(lambda: w.listing.count() == 1)
+                from connector import runners
+                script = Path(d) / "sample.py"
+                script.write_text("print(1234)", encoding="utf8")
+                with patch.object(runners, "HOME", Path(d)):
+                    runners.allow("sample", "run", [str(script)], 60)
+                w.compose.click()
+                until(lambda: bool(w.findChildren(board.QDialog)))
+                win = w.findChildren(board.QDialog)[0]
+                choice = win.findChild(board.QComboBox)
+                self.assertEqual(choice.itemData(1)["name"], "sample")
+                choice.setCurrentIndex(1)
+                next(b for b in win.findChildren(board.QPushButton) if b.text() == "确认执行").click()
+                until(lambda: w.current["kind"] == "run" and w.current["state"] == "returned")
+                self.assertIn("1234", w.body.toPlainText())
             finally:
                 w.close()
                 QTest.qWait(200)
