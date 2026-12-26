@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1
+
+- Fixed YAML quoting for the Windows GUI dependency installation. The 0.2.0 workflow failed to parse before jobs started.
+- Release preflight now parses the workflow with PyYAML. Branch pushes and pull requests run CI without a second tag-only run.
+
 ## 0.2.0
 
 - Added a separate GPLv3 Windows dashboard with compact layouts, status filters, read-only quota lookup and receipt review handoff.

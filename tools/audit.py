@@ -25,6 +25,17 @@ def approved(path):
 def audit():
     paths = git("ls-files", "-z").decode().strip("\0").split("\0")
     problems = []
+    workflow = git("show", ":.github/workflows/ci.yml").decode("utf8")
+    try:
+        import yaml
+    except ImportError:
+        if "--release" in sys.argv:
+            raise SystemExit("Install PyYAML for the release check")
+    else:
+        jobs = yaml.safe_load(workflow)["jobs"]
+        for job in ("verify", "desktop"):
+            if not jobs[job]["steps"] or not all(isinstance(s.get("run", ""), str) for s in jobs[job]["steps"]):
+                problems.append("workflow steps invalid")
     for p in paths:
         if not approved(p) or git("ls-files", "--stage", "--", p).startswith(b"120"):
             problems.append("unapproved file or link")
