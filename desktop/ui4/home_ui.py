@@ -43,7 +43,7 @@ class Archive(QDialog):
         self.copy = button("预览后归档所选记录", self.archive)
         self.jump = button("打开共享任务", self.open_task)
         for btn in (button("上一页",lambda:self.load(-50)),button("下一页",lambda:self.load(50)),
-                    self.copy,self.jump,button("关闭",self.accept)):
+                    self.copy,self.jump,button("导出选中",self.export),button("关闭",self.accept)):
             row.addWidget(btn)
         self.list.currentRowChanged.connect(self.show_row)
         self.search.returnPressed.connect(self.load)
@@ -73,6 +73,24 @@ class Archive(QDialog):
         if self.list.currentRow()>=0:
             self.board.reset(self.rows[self.list.currentRow()]["id"])
             self.accept()
+
+    def export(self):
+        from PyQt5.QtWidgets import QFileDialog
+        from panels import ask
+        import recovery
+        i=self.list.currentRow()
+        if i<0 or self.source.currentIndex()==3:
+            self.status.setText("请选择原始来源的记录。")
+            return
+        try:
+            data=recovery.portable(self.source.currentText(),self.rows[i])
+            text=json.dumps(data,ensure_ascii=False,indent=2)
+            if ask(self,"请核对是否含私人信息",text,"仅导出以上字段"):
+                name=QFileDialog.getSaveFileName(self,"导出历史","record.json","JSON (*.json)")[0]
+                if name:
+                    recovery.replace(recovery.safe(recovery.Path(name)),text.encode())
+        except (ValueError,OSError):
+            self.status.setText("无法导出，请核对内容长度、敏感信息和路径。")
 
     def archive(self):
         i = self.list.currentRow()

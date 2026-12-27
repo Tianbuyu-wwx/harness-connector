@@ -109,9 +109,11 @@ def check():
     assert b"0 calls" in demo
     if os.environ.get("HC_TEST_PREVIOUS"):
         legacy=rpc(clients["codex"],"task_list",dict(state="done",search="Demo ·"))
-        assert any(t["review_state"]=="legacy" for t in legacy["tasks"])
-        assert len(list((HOME/"workbench").glob("before-08-*/manifest.json")))==1
-        print("Previous installer task preserved, marked legacy and backed up.")
+        assert legacy["tasks"]
+        if os.environ.get("HC_TEST_PREVIOUS")=="legacy":
+            assert any(t["review_state"]=="legacy" for t in legacy["tasks"])
+            assert len(list((HOME/"workbench").glob("before-08-*/manifest.json")))==1
+        print("Previous installer task preserved.")
     print("Hermes -> DSH, Codex progress read, receipt, review and offline resumption verified", flush=True)
     if os.environ.get("QT_QPA_PLATFORM") == "windows":
         check_window()
@@ -211,6 +213,19 @@ def check():
     panel.refresh()
     assert panel.rows[0]["current"]=="内容已变化"
     panel.close()
+    import recovery
+    from recovery_ui import Recovery
+    page = Recovery(board)
+    assert VERSION in page.windowTitle()
+    page.close()
+    profiles = recovery.local_profiles(HOME)
+    profiles.pop("opencode",None)
+    snapshot = recovery.snapshot(HOME,profiles)
+    target, saved = recovery.restore(HOME,snapshot,profiles)
+    assert recovery.diagnostics(target)["tasks"] == recovery.diagnostics(HOME)["tasks"]
+    assert recovery.diagnostics(target)["paused"]
+    assert saved!=snapshot and not (target/"profiles").exists()
+    print("Trial migration, isolated recovery, paused copy and preserved live data verified")
     board.close()
     app.processEvents()
     print("Installed desktop and first-run banner rendered", VERSION, flush=True)

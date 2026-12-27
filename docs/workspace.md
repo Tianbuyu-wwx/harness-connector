@@ -47,3 +47,11 @@ Open Workflows from the top-left menu. Manual steps are persisted with their ori
 左上菜单打开「成果与来源」。选文件或目录后先查看路径、摘要和覆盖范围，再采纳。目录仅记录首层名称、大小和修改时间，普通 Git 仓库另核对可读的 HEAD。文本按 UTF-8，DOCX 读取元数据页数，XLSX 核对工作表结构，CSV 检查列宽，PDF 与 EXE 只核对标记或文件头。代码执行和安装器启动证据另走授权测试与发行验收。已验收任务可关联快照，其他端通过 task_get 查看指纹。文件是否仍相同需在本机点击重新核对，离线与已撤销均不算有效。
 
 Select a local file or shallow directory. Recheck evidence and compare revisions explicitly. MCP receives approved snapshot identifiers and hashes only. Format checks do not establish correctness or execute files.
+
+## 0.15.0
+
+更新与恢复页支持稳定版检查、离线验包、本机一致性备份、试迁移、恢复到新目录、历史迁移和脱敏诊断。
+
+左上菜单打开「更新与恢复」。退出其他端、结束自动任务，保存本机快照。快照包含敏感配置，仅限本人保管。程序检查空间与数据库、试迁移并核对文件摘要。通过 GitHub 查看稳定版，或用独立取得的摘要核对离线 EXE。关闭程序后手动安装，重启各端并逐端测试。需要回退时使用原版本配套快照，先保留升级后的新库。恢复副本暂停接单并撤销工程授权，不覆盖原库和客户端配置。换机只在本机历史中选择记录、核对导出字段，另一台机器导入本机归档。请人工检查自由文本是否含隐私。
+
+Validate the installer against an independently obtained SHA-256 digest. Local snapshots may contain credentials. Restore into a new paused directory. Transfer selected records only. There is no code signing or unattended installation.

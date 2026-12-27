@@ -69,7 +69,7 @@ if ($PreviousInstaller) {
     $baseline = @($profiles.Keys | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
     & $python -I -B -X utf8 "$app\examples\peer_demo.py"
     if ($LASTEXITCODE) { throw 'Previous version fixture failed' }
-    $env:HC_TEST_PREVIOUS = 'yes'
+    $env:HC_TEST_PREVIOUS = if ($old -match '-0\.[56]\.') { 'legacy' } else { 'current' }
 }
 Invoke-HarnessSetup $exe $install
 $first = @($profiles.Keys | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })

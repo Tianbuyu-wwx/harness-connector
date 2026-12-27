@@ -1,5 +1,10 @@
 # Changes
 
+## 0.15.0
+
+- 更新与恢复页支持稳定版检查、离线验包、本机一致性备份、试迁移、恢复到新目录、历史迁移和脱敏诊断。
+- Validate the installer against an independently obtained SHA-256 digest. Local snapshots may contain credentials. Restore into a new paused directory. Transfer selected records only. There is no code signing or unattended installation.
+
 ## 0.14.0
 
 - 新增成果与来源清单，支持本机采纳、同名冲突、版本复核、撤销和跨端回查摘要。

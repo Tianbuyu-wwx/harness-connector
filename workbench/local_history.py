@@ -55,7 +55,7 @@ def rows(file, table, offset=0, query=""):
 
 
 def local_copy(home, source, row):
-    if source not in list(sources(home))[1:]:
+    if source not in sources(home):
         raise ValueError("仅接受个人或旧版历史")
     record = {k:str(row.get(k,"")) for k in ("id","title","state","project","note","goal","criteria","evidence")}
     marker = json.dumps([source, record], ensure_ascii=False)
