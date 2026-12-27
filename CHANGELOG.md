@@ -1,5 +1,10 @@
 # Changes
 
+## 1.1.0
+
+- 启动直达输入框，支持本机编号去重、恢复草稿和单步手动派单。
+- Start in the composer. Paste two tab-separated lists or drop local UTF-8 text files, review duplicate rows and save a separate copy. Manual handoffs stay queued until accepted.
+
 ## 1.0.0
 
 - 首个稳定版面向 Windows x64 本机单用户。支持单端起步、四端手动接力、逐轮验收、工作流、成果回查、预算及恢复。

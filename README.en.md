@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.1.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 [Workbench guide](docs/workspace.md) · [1.0 compatibility and recovery](docs/compatibility.md#english) · [Technical validation](docs/validation.md#english)
 
@@ -12,7 +12,7 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ![An unverified result from DSH is waiting for review in the shared inbox.](docs/images/workbench-v100.png)
 
-**New in 0.8** · Open 项目概览 for project goals, confirmed notes and the next action. A returned result stays in 待验收 until reviewed. Request changes under the same ID without paying for another run. [Review, resume and upgrade safely](docs/continuity.md#english). Close old clients and back up your state before upgrading.
+**Quick entry** · Start typing immediately or paste two columns for local deduplication. The board and full form remain available.
 
 *Captured on Windows in Chinese, using an isolated demo database and no model calls.*
 
@@ -20,11 +20,11 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ## Quick start
 
-**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/Harness-Connector-1.0.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/SHA256SUMS)
+**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.1.0/Harness-Connector-1.1.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.1.0/SHA256SUMS)
 
 1. On Windows 10 or 11, open the EXE and click **Install**. The per-user installer includes a private Python runtime and desktop libraries. It works offline. The installer is unsigned. Verify the source and checksum before running it.
-2. The first launch shows registration results for Codex, Hermes and DSH. Reopen configured clients to load their MCP tools. You can open the workbench without any clients. For clients installed later, use **Start → Harness Connector → Reconnect clients**.
-3. Select **新建任务** in the Chinese desktop UI, choose a recipient and send a task. For example, have DSH check for duplicate paper IDs and Hermes review the results. Execution is manual by default. Automatic jobs require client access and relevant permissions.
+2. Check 更多 → 连接管理 and reopen configured clients. Local list processing works without a client.
+3. Enter a request, check the recipient and press Ctrl+Enter. Manual jobs await acceptance. Use 更多 → 完整任务表单 for advanced options.
 
 [Installation, backups and removal](docs/windows.md#english)
 

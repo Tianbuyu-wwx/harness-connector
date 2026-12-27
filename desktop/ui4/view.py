@@ -244,7 +244,12 @@ class Board(QWidget):
         self.setMinimumSize(min(550,rect.width()-30),min(545,rect.height()-60))
         self.resize(min(1280,rect.width()-44),min(868,rect.height()-66))
         self.move(rect.center()-self.rect().center())
-        root=QVBoxLayout(self);root.setSpacing(0);root.setContentsMargins(0,0,0,0)
+        from PyQt5.QtWidgets import QStackedLayout
+        self.pages=QStackedLayout(self)
+        self.workspace=QWidget()
+        self.pages.addWidget(self.workspace)
+        self.quick=None
+        root=QVBoxLayout(self.workspace);root.setSpacing(0);root.setContentsMargins(0,0,0,0)
         logo=QLabel();logo.setPixmap(QIcon(str(HERE/'mark.svg')).pixmap(68,68));logo.setScaledContents(True);logo.setFixedSize(34,34)
         self.brand=add(box('h',0,11),logo,txt('协作工作台',19,700))
         self.navbutton=button('','panel-left',self.menu_nav,'ghost','选择视图或执行端')
@@ -434,6 +439,7 @@ class Board(QWidget):
     def go_back(self):
         self.deep=False;self.adapt();self.list.setFocus()
     def focus_search(self):
+        self.task_board()
         self.go_back();self.search.setFocus();self.search.selectAll()
     def enter_result(self):
         self.queryTimer.stop();self.populate()
@@ -670,6 +676,7 @@ class Board(QWidget):
         setattr(self,prop,'' if prop in ('owner','proj') and getattr(self,prop)==val else val)
         self.go_back();self.populate(background=True)
     def reset(self,pick=None):
+        self.task_board()
         self.search.clear();self.queryTimer.stop();self.proj=self.owner='';self.state='all';self.offset=0
         if not pick:self.go_back()
         self.refresh(pick) if pick else self.populate()
@@ -699,6 +706,7 @@ class Board(QWidget):
         else:self.fill(fetch(),pick,auto)
     def fill(self,page,pick,auto):
         self.seq=page['seq']
+        if self.quick and self.quick.isVisible():self.quick.recent()
         self.tasks=rows=page['tasks']
         total=page['total']
         if not rows and self.offset:
@@ -947,6 +955,19 @@ class Board(QWidget):
         pop.exec_(button.mapToGlobal(QPoint(0,button.height())))
         pop.deleteLater()
     def home(self):
+        if self.quick is None:
+            from quick_ui import Start
+            self.quick=Start(self)
+            self.pages.addWidget(self.quick)
+        self.pages.setCurrentWidget(self.quick)
+        self.quick.activate()
+
+    def task_board(self):
+        self.pages.setCurrentWidget(self.workspace)
+        self.adapt()
+
+    def guide(self):
+        self.task_board()
         from home_ui import Home
         if getattr(self,'welcome',None) and self.welcome.isVisible():
             self.welcome.raise_()
@@ -1060,6 +1081,9 @@ class Board(QWidget):
             self.api('task_update',**kw,action='cancel',note=s);self.reset(t['id'])
         w.finish('确认取消',save)
     def closeEvent(self,e):
+        if self.quick and not self.quick.persist():
+            e.ignore()
+            return
         if getattr(self,'welcome',None):self.welcome.close()
         self.timer.stop();self.queryTimer.stop()
         if self.live:
@@ -1121,7 +1145,7 @@ def main():
     def error(cls,e,tb):
         if isinstance(e,(sqlite3.Error,ValueError,OSError)):win.notice(str(e)[:70])
         else:win.notice('界面操作失败，请刷新后再试')
-    sys.excepthook=error;win.show()
-    if not ident:
-        QTimer.singleShot(100,win.home)
+    sys.excepthook=error
+    if not ident:win.home()
+    win.show()
     app.exec_()

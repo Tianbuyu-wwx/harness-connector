@@ -79,3 +79,11 @@ The second candidate excludes disabled targets and rejects ambiguous labels. Dis
 从首页运行离线去重或连接客户端。保留原三端身份、任务编号与配置，工作台标题更新为协作工作台，旧入口继续有效。升级前结束在途执行并备份，先核对 SHA-256，再手动安装。第一次启动后重开各客户端并核对工具。真实聊天、付费推理、真人试用与 24 小时运行不计入已验收范围。
 
 First stable release for a single trusted Windows x64 account. Use the offline starter or connect one or more manual clients. Verify each delivery, preserve prior work and restore to a separate directory. OpenCode automation and unattended updates remain disabled.
+
+## 1.1.0
+
+启动直达输入框，支持本机编号去重、恢复草稿和单步手动派单。
+
+在首页输入要求后按 Ctrl+Enter，Enter 换行。普通文字任务只加入手动队列，完整表单、模板与历史在「更多」。草稿存于本机工作台目录，项目切换移除附件。粘贴两列编号、两批用空行隔开的文本，或添加最多两份 UTF-8 TXT、TSV 或 CSV。选择「本机去重」，查看重复位置并复制或另存。每份最多 1 MiB、两万行。CSV 和 TSV 只有一个已识别的编号标题时跳过标题，否则多列时先选列。大小写与前导零保留，首尾空白忽略。
+
+Start in the composer. Paste two tab-separated lists or drop local UTF-8 text files, review duplicate rows and save a separate copy. Manual handoffs stay queued until accepted.

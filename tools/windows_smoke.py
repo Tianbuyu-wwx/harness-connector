@@ -182,6 +182,15 @@ def check():
     assert manager.key.text() == "opencode"
     manager.close()
     from home_ui import Home, Archive
+    board.home()
+    QTest.qWait(90)
+    quick = board.quick
+    quick.editor.setPlainText("P01\tP03\nP02\tP04\nP03\tP05")
+    quick.go.click()
+    assert quick.output == "P01\nP02\nP03\nP04\nP05"
+    quick.editor.clear()
+    board.task_board()
+    print("Quick page local lists passed without a model")
     welcome = Home(board)
     welcome.show()
     welcome.demo.click()

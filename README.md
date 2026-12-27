@@ -4,7 +4,7 @@
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.1.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **从一个客户端开始，在同一张任务板上接续工作。** 支持 Codex、Hermes、DeepSeek Harness（DSH）和 OpenCode 的手动协作。 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
@@ -12,7 +12,7 @@
 
 ![工作台显示 DSH 返回的文献去重结果，处于待验收状态，右侧可检查条件及执行端报告](docs/images/workbench-v100.png)
 
-**0.8 新功能**　打开「项目概览」查看目标、限制、已采纳记忆和下一步。结果返回后进入「待验收」，可以逐条核对或退回补充，保留原任务编号。升级前关闭旧客户端并备份数据。[接续、验收与回退说明](docs/continuity.md)
+**快速开始**　打开后直接输入要求，或粘贴两列编号在本机去重。任务板、模板和完整表单仍可用。
 
 *Windows 实拍，使用隔离的演示任务库，全程未调用模型。*
 
@@ -20,11 +20,11 @@
 
 ## 开始
 
-**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/Harness-Connector-1.0.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/SHA256SUMS)
+**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.1.0/Harness-Connector-1.1.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.1.0/SHA256SUMS)
 
 1. 在 Windows 10 或 11 双击 EXE，点 **安装并打开**。内置 Python 和桌面依赖，支持离线安装，仅安装到当前用户。安装包尚未签名，请核对下载来源和 SHA-256。
-2. 工作台顶部会显示 Codex、Hermes 和 DSH 的配置结果。重新打开已配置的客户端即可加载 MCP。未检测到客户端也能打开工作台。以后安装客户端，运行开始菜单里的 **Harness Connector → 重新连接**。
-3. 点 **新建任务**，选接收端，写下要求并派发。例如让 DSH 核对两批文献编号，再由 Hermes 复核结果。默认手动接单。自动执行需使用已登录的客户端和相应权限。
+2. 在「更多 → 连接管理」核对接入，重新打开已配置的客户端。也可直接使用本机去重。
+3. 写下要求，核对接收端，按 Ctrl+Enter。手动任务等待接单。工程与自动执行在「更多 → 完整任务表单」中。
 
 [安装范围、备份与卸载](docs/windows.md) · [接入其他客户端](docs/operations.md#其他-mcp-客户端)
 
