@@ -1,4 +1,5 @@
 """Check the actual Git index. Do not print offending text in CI logs."""
+import hashlib
 import re
 import subprocess
 from pathlib import Path
@@ -14,11 +15,22 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=root)
 
 
+# Captured with a synthetic database. Re-review pixels and PNG chunks on change.
+SCREENSHOTS = {
+    "docs/images/dispatch.png": "cc3b28dcd444a8aca1c03e7133423a9900ee2c8b10e4b73db6958d815ce653fc",
+    "docs/images/workbench.png": "100eb1b595b058d159707f682e85766579bf18272361e5e1949f9c59c825c92c",
+}
+
+
 def approved(path):
+    if path in SCREENSHOTS:
+        return True
     return re.fullmatch(
-        r"(?:\.gitattributes|\.gitignore|README\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|Setup\.ps1|AGENTS\.md|"
+        r"(?:\.gitattributes|\.gitignore|README(?:\.en)?\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|Setup\.ps1|AGENTS\.md|"
         r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
-        r"desktop/(?:board\.py|LICENSE|requirements\.txt)|tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
+        r"workbench/(?:[a-z0-9_]+\.py|(?:answer|edit)\.json|requirements\.txt)|examples/(?:check_batch|peer_demo)\.py|"
+        r"desktop/ui4/(?:[a-z0-9_]+\.py|mark\.svg|LUCIDE-LICENSE)|"
+        r"desktop/(?:board\.py|workbench\.py|LICENSE|requirements\.txt)|tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
         r"\.github/workflows/ci\.yml)", path)
 
 
@@ -41,6 +53,10 @@ def audit():
             problems.append("unapproved file or link")
             continue
         data = git("show", ":" + p)
+        if p in SCREENSHOTS:
+            if hashlib.sha256(data).hexdigest() != SCREENSHOTS[p]:
+                problems.append("unreviewed screenshot " + p)
+            continue
         if len(data) > 250000 or b"\0" in data:
             problems.append("unexpected size or binary")
             continue
@@ -50,14 +66,14 @@ def audit():
         if PRIVATE.search(text) or re.search(r"(?i)\b[A-Z]:[\\/]|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|"
                                             r"\bHC-[0-9a-f]{12}\b|T-[0-9A-F]{10}\b", text):
             problems.append("possible private data in " + p)
-    for p in ("README.md", "CHANGELOG.md"):
+    for p in ("README.md", "README.en.md", "CHANGELOG.md"):
         if VERSION.encode() not in git("show", ":" + p):
             problems.append("update " + p)
     if git("show", ":connector/model.yml").count(MODEL.encode()) != 2:
         problems.append("check default execution model")
     if problems:
         raise SystemExit("\n".join(problems))
-    print(f"Index checked: {len(paths)} allowlisted UTF-8 files for {VERSION}")
+    print(f"Index checked: {len(paths)} allowlisted files for {VERSION}")
 
 
 if __name__ == "__main__":

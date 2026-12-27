@@ -28,3 +28,16 @@ private/
 *.db
 *.sqlite*
 .env*
+!/README.en.md
+!/workbench/*.py
+!/workbench/answer.json
+!/workbench/edit.json
+!/workbench/requirements.txt
+!/desktop/workbench.py
+!/desktop/ui4/*.py
+!/desktop/ui4/LUCIDE-LICENSE
+!/desktop/ui4/mark.svg
+!/examples/check_batch.py
+!/docs/images/workbench.png
+!/docs/images/dispatch.png
+!/examples/peer_demo.py

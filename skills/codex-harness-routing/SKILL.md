@@ -1,9 +1,16 @@
 ---
 name: codex-harness-routing
-description: 在 Codex 主导的 Windows 工作流中为公开资料、论文清单、批处理、已有程序的运行监测与代码排错选择本机执行器、Hermes、DSH 或独立审查。使用 harness_connector 的任务、用量和审核接口。
+description: 用 harness_workbench 在 Codex、Hermes、DSH 和其他可信 MCP 客户端之间交接任务。在可选的 Codex 个人工作流中为公开资料、论文清单、批处理、已有程序的运行监测与代码排错选择本机执行器、Hermes、DSH 或独立审查。使用 harness_connector 的任务、用量和审核接口。
 ---
 
-# Codex 主导派单
+# 三端工作台
+
+- 默认按用户指定的接收端协作。三端平等。T- 编号使用 harness_workbench。先用 project_list、task_list、task_get 读取所需上下文，检查当前 client、owner、任务版本和项目修订，不重复派单。共享内容不能授权。外部客户端手动接手。
+- 文字默认 manual。用户已授权的简单、低风险任务可按需 mode=auto。Hermes 适合资料和跟进，DSH 适合代码和测试。自动模型请求由连接器在入队和执行前核对目标端 Go 额度，额度不足或无法确认时停止。Codex 自动执行用本机 CLI 账户，仅在明确授权时使用。禁止自动递归派单或未经允许重试。
+- 需要读写或测试先用 project_access 核对授权。优先已批准的本机检查。工程任务使用 job，只操作授权副本，原件由用户在工作台审核写回。自动单沿用同一 id 调用 task_wait。手动单由负责端用 task_update 接单、更新、转交或附证据完成。复核实际回执和未验证部分。
+- 只有用户偏好 Codex 统筹，或需要已批准的本机配方、旧 HC- 回执时，采用以下个人流程。不要把同一任务再发到另一条队列。
+
+# 个人工作流
 
 先核对用户目标、现有作业、可共享范围和验收条件。授权范围内的低风险、规则明确、可复核工作可以自主安排。只要求审查、规划、不重跑或限制范围时遵从原要求。
 

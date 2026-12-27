@@ -1,3 +1,8 @@
 PyQt5==5.15.11
 PyQt5-Qt5==5.15.2 ; platform_system == "Windows"
 PyQt5-sip==12.17.0
+PyQt-Fluent-Widgets==1.11.3
+PyQt5-Frameless-Window==0.8.2
+darkdetect==0.8.0
+psutil==7.2.2 ; platform_system == "Windows"
+pywin32==312 ; platform_system == "Windows"

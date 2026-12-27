@@ -1,6 +1,32 @@
 # 使用与运维
 
-## 接入 Codex
+## 三端工作台
+
+用 [README 步骤](../README.md#接入客户端) 给每个客户端单独注册同名 stdio 服务 harness_workbench。确认每端启动参数中的 --client 与该端相符。默认状态目录为 %LOCALAPPDATA%\HarnessConnector，也可在所有客户端和桌面启动前设置相同的 HC_HOME 绝对路径。工作台数据库位于其中的 workbench/center.sqlite3。只使用本地磁盘，避免放在云同步目录。
+
+| 目的 | MCP 调用 | 注意事项 |
+| --- | --- | --- |
+| 定位上下文 | `project_list` / `project_get` | 新用户已有 `inbox`。`project_save` 新建传 rev=0，更新先读最新 rev。项目说明无法授予文件权限。 |
+| 派单 | `task_create` | 必填 project、rev、to、title、goal、criteria。用唯一 request_id 防重复。文字默认 manual，工程 job 需自动模式。 |
+| 接单和转交 | `task_list` 传 owner=me，`task_get` 传 id，然后 `task_update` | 用最新 id、version、rev、note 和 action。负责端先 accept。progress、block 和 transfer 需 next_step，转交还需 to。接收端再次 accept。 |
+| 收结果 | `task_update` 传 action=finish、note 和 evidence | 发送端通过 `task_get` 查看。自动单用 `task_wait` 等待，pending 时沿用相同编号。状态不明时先核对，避免重复调用。 |
+| 权限和测试 | `project_access` / `worker_status` | 前者返回当前端授权清单或指定片段。后者返回队列和本地调用计数，不能代替供应商额度检查。 |
+
+## 其他 MCP 客户端
+
+先运行一次离线示例建立状态目录。在其中的 `workbench/peers.txt` 每行写一个额外名称，例如 `editor`。UTF-8，最多两个，首字符为小写英文字母，后续可用小写字母、数字、下划线和短横线，共 1 至 14 字符。内置名称及 user、me、all 为保留字。重启所有客户端和工作台，用 `tools/install.py --client editor` 生成配置。外部端可人工交接和接入已授权的本地检查。移除前请先转出未完成任务。不要把完整配置或路径贴到公开 issue。
+
+## 工程功能
+
+1. 选择“项目权限 → 添加项目”。核对目录、各端权限和可用文件。各端默认关闭，新增文件默认只读。按需将文件设为可改副本。单文件最多 256 KiB，单项目总计不超过 4 MiB，限受支持的 UTF-8 文本。
+2. 要测试时，在运行设置里批准固定的 Python 入口，例如 `-m unittest discover`。使用已缓存的可信 Linux 镜像，需包含 `/usr/bin/timeout` 和 `/usr/local/bin/python`。可检测镜像，或填完整 sha256 ID。勾选按需启动才允许启动 Docker Desktop。已有实例保持运行，工作进程仅尝试关闭由自己启动且仍空闲的实例。
+3. 从新建任务选择审阅、修改副本、运行检查或修改并检查。MCP 对应 job 为 read、edit、run、edit_run。执行端和发起端均须有对应授权。选择 run 只执行本地命令。精确替换指定 file、sha256、before 和 after，可跳过模型。模型改代码只发送所选片段和必要任务材料。
+4. 移动项目后核对建议的新位置。存在多个副本时先查看差异，合并独立更改，手动选择冲突版本。路径和窗口活动是线索，需确认。Python 静态检查与失败定位仅覆盖部分调用和常见错误。
+5. 在“项目工作台 → 联合验收”检查当前文件、命令、用例数和变更。需匹配当前版本的完整 unittest 或 pytest 通过记录，出现跳过、截断或版本变化时先复验。确认整组写回会备份并逐项核对原件。原件有新改动时停止覆盖。可在该页撤回最近一组。
+
+## 可选的 Codex 个人队列
+
+以下配置对应原有 HC- 个人配方队列。在三端工作台中点“设置 → 打开 Codex 个人队列”。使用安装器自动注册过 Codex 时不必重复添加。
 
 在用户配置中添加独立服务，替换下例占位符。保持已有配置不变。首启自动建库。调用 `connector_status` 查看本页任务与安装探测，`meter` 可选 hermes 或 dsh。安装状态只代表入口存在。
 
@@ -43,11 +69,11 @@ CI 使用全新环境和合成数据。核心没有需要缓存的第三方包�
 - 看到 `No installed Python found` 的旧版用户可下载 0.4.2 或更新版。已有项目环境时，可使用 `.\Setup.ps1 -Python ".\.venv\Scripts\python.exe" -Endpoint dsh` 安装核心。明确给出的解释器不能使用时会在注册前停止。
 - 维护者应使用独立的 CODEX_HOME 与 HC_HOME 验收。Windows 的发行包检查会实际执行 PowerShell 安装和重装，并从独立目录启动注册的 MCP 命令，核对入口文件身份、版本和接单设置。路径写法不同但指向同一文件时允许通过，同名副本会被拒绝。
 
-核心包和可选界面包在同一目录解压。安装器只写入 Codex 的具名配置段、路由技能和可选 Windows 快捷方式。备份在 Codex 主目录的 backups 子目录。升级请先结束在途任务，解压新版本到独立目录，重新执行安装器并重新连接。回退时对上一版本执行相同安装命令。请保留当前数据备份，不要向旧程序提供它不支持的数据库版本。
+核心包和可选界面包在同一目录解压。使用 -Standalone 跳过 Codex 配置。常规安装更新 Codex 的具名配置段、路由技能和可选 Windows 快捷方式。备份在 Codex 主目录的 backups 子目录。升级请先结束在途任务，解压新版本到独立目录，重新执行安装器并重新连接。回退时对上一版本执行相同安装命令。请保留当前数据备份，不要向旧程序提供它不支持的数据库版本。
 
 卸载时先关闭界面与任务进程。在 Codex 配置中仅移除 managed harness_connector 的 BEGIN 至 END 块，同时移除名为 codex-harness-routing 的技能和创建的快捷方式，最后移走本版本程序目录。不要覆盖之后新增的其他配置。用户状态目录保留，按个人需要单独处理。
 
-仓库维护者运行 `python tools/bundle.py` 从暂存区生成两个独立源码包和摘要清单。桌面以 CLI JSON 调用核心，支持 `HC_ENTRY`、`HC_PYTHON` 选择已安装的另一个核心路径和解释器。CI 只缓存 PyQt 安装依赖，按系统、解释器和依赖清单区分。绝不缓存用户目录、运行工件或数据库。
+仓库维护者运行 `python tools/bundle.py` 从暂存区生成两个独立源码包和摘要清单。工作台依赖同目录的 MIT 核心，共用本机任务库。旧的个人面板以 CLI JSON 调用核心，支持 `HC_ENTRY`、`HC_PYTHON` 选择已安装的另一个核心路径和解释器。CI 只缓存 pip 安装依赖，按系统、解释器和依赖清单区分。绝不缓存用户目录、运行工件或数据库。
 
 ## 资料处理与离线核查
 

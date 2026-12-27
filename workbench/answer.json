@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["status","answer","evidence","next_step"],"properties":{"status":{"type":"string","enum":["done","blocked"]},"answer":{"type":"string"},"evidence":{"type":"string"},"next_step":{"type":"string"}}}

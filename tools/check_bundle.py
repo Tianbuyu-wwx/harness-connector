@@ -32,6 +32,9 @@ def check_entry(root, profile, env, expected):
     status = json.loads(reply["content"][0]["text"])
     assert status["version"] == expected and status["endpoint"] == "hermes"
     assert not status["worker"] and not status["tasks"]
+    peer = tomllib.loads(config.decode("utf8"))["mcp_servers"]["harness_workbench"]
+    assert Path(peer["args"][-4]).samefile(root / "workbench/center.py")
+    assert peer["args"][-3:] == ["--client", "codex", "serve"]
     return config
 
 
@@ -55,7 +58,8 @@ def check():
                     assert member.startswith("desktop/") == ("-desktop-" in name)
                     files.add(member)
                 z.extractall(root)
-        assert {"hc.py", "desktop/board.py", "LICENSE", "desktop/LICENSE"} <= files
+        assert {"hc.py", "desktop/board.py", "desktop/workbench.py", "desktop/ui4/view.py",
+                "workbench/center.py", "LICENSE", "desktop/LICENSE"} <= files
 
         def cli(*args, data=None):
             p = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", *args],
@@ -71,6 +75,8 @@ def check():
                 subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
                                 str(root / "Setup.ps1"), *args], cwd=root, env=setup_env,
                                check=True, capture_output=True, timeout=50)
+            install_ps("-Standalone")
+            assert not (profile / "config.toml").exists()
             install_ps("-Endpoint", "hermes")
             core = next(row.split("  ")[1] for row in rows if "-core-" in row)
             expected = core.removeprefix("harness-connector-core-").removesuffix(".zip")
@@ -78,6 +84,13 @@ def check():
             install_ps()
             assert check_entry(root, profile, setup_env, expected) == initial
             print("Windows PowerShell setup, registered MCP and reinstall verified")
+
+        entry = json.loads(cli("tools/install.py", "--client", "hermes"))["mcpServers"]["harness_workbench"]
+        assert entry["args"][-3:] == ["--client", "hermes", "serve"]
+        assert "Unique = 5" in cli("examples/peer_demo.py")
+        rows = json.loads(cli("workbench/center.py", "--client", "dsh", "task_list", "-", data={"state":"done"}))
+        assert rows["total"] == 1 and rows["tasks"][0]["sender"] == "hermes"
+        print("Standalone MCP configuration, manual peer handoff and offline example verified")
 
         for endpoint in ("dsh", "hermes", "local", "auto"):
             cli("tools/install.py", "--codex-home", str(root / "profile"), "--endpoint", endpoint)

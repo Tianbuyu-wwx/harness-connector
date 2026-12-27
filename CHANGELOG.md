@@ -1,5 +1,12 @@
 # Changes
 
+## 0.5.0
+
+- Restore the three-peer Windows workbench. Any pair of Codex, Hermes and DSH can exchange tasks, revisions, progress and evidence. Add local stdio mailboxes for other MCP hosts.
+- Make manual handoff the default for text. Add standalone setup, an offline demo and an optional worker. Keep the personal Codex queue and its previous records available separately.
+- Enable scoped file grants, working copies, relocation, multi-copy comparison, conflict selection, Python diagnostics, offline tests, reviewed write-back and undo through the optional desktop.
+- Publish Chinese and English guides with reviewed screenshots, architecture diagrams and examples. Check the two archives and test the shared workflow without model credentials.
+
 ## 0.4.2
 
 - The Windows release check in 0.4.1 compared path strings and failed in hosted CI. The tag remains in history without a release. Check that the registered entry points to the same file, accepting path aliases and rejecting unrelated copies.

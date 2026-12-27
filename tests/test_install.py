@@ -21,7 +21,7 @@ class InstallTest(unittest.TestCase):
             register(d)
             self.assertEqual(register(d), "already registered")
             table = tomllib.loads(f.read_text("utf8"))["mcp_servers"]
-            self.assertEqual(set(table), {"example", "harness_connector"})
+            self.assertEqual(set(table), {"example", "harness_connector", "harness_workbench"})
             self.assertEqual(table["example"]["command"], "example")
             self.assertTrue(next(Path(d).glob("backups/*/config.toml")).is_file())
 

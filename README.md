@@ -1,62 +1,94 @@
 # Harness Connector
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)
+**中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-**0.4.2 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
-Local-first task dispatch for Codex. One optional worker is enough. Single-user, Windows-first. The offline demo and tests do not require provider credentials.
+**把 Codex、Hermes、DeepSeek Harness（DSH）接到同一张任务板。** 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
-## 安装和桌面
+比如，Hermes 整理了两批论文，交给 DSH 核对重复编号。DSH 把结果、复现命令和下一步写回原任务。你可以在 Hermes 看结果，也可以让 Codex 接手复核。
 
-从 [Releases](https://github.com/Tianbuyu-wwx/harness-connector/releases) 下载 core 源码包并核对 SHA256SUMS，解压到长期保留的目录。可选的 desktop 源码包解压到同一位置。Windows 支持 Python 3.11 或 3.12。解压后打开 PowerShell，使用 `.\Setup.ps1` 安装核心。使用 `.\Setup.ps1 -Desktop` 会额外创建独立环境并安装桌面依赖。可先运行 `.\Setup.ps1 -CheckOnly` 检查环境，不会写入配置。系统的 Python 启动器失效时会继续查找 3.12 或 3.11。指定解释器时用 `.\Setup.ps1 -Python "<python.exe 的完整路径>"`。详见[安装排错](docs/operations.md#安装更新和移除)。
+![三端工作台实拍。左侧按状态和接收端筛选，中间显示进度，右侧显示 Hermes 派给 DSH 的文献去重结果](docs/images/workbench.png)
 
-已有合适环境也可以直接使用下列命令。桌面安装只需选第二组。
-
-```powershell
-# 仅核心
-python -I -B tools/install.py
-
-# 核心和桌面
-python -m pip install -r desktop/requirements.txt
-python -I -B tools/install.py --desktop
-```
-
-安装器先备份用户配置并注册 MCP 服务和路由技能。重新连接 Codex 后在对话里直接给任务。桌面快捷方式“Codex 任务台”按需查看进度、回执和额度，在“新任务”里可以直接运行已批准的本地配方，或复制给 Codex 的指令。安装器不会自动更新、注册开机启动或更改旧项目库。可选桌面源码依 [GPLv3](desktop/LICENSE) 发布，PyQt5 及其依赖由用户独立安装。
-
-## 选择一个执行端
-
-| 目标 | Windows PowerShell 安装命令 |
-| --- | --- |
-| 只用 Hermes 处理资料 | `.\Setup.ps1 -Endpoint hermes` |
-| 只用 DSH 排查代码 | `.\Setup.ps1 -Endpoint dsh` |
-| 只执行已批准的本地任务 | `.\Setup.ps1 -Endpoint local` |
-| 两端按安装情况自动发现 | `.\Setup.ps1 -Endpoint auto` |
-
-需要看板时再加 `-Desktop`。已经安装后，从“接单与额度”切换，或运行 `python hc.py endpoint hermes`。禁用端不探测、不查额度、不接收模型任务。缺少执行端时由主会话接回，已批准的本地运行、下载和监测仍然可用。已有进程的监测不占用模型和脚本的执行位置。
-
-从原 dsh-hermes-link 切换请读 [迁移与回退](docs/migration.md)。新版不会导入旧会话或读取已有任务库。
+*Windows 实际运行截图。使用隔离任务库和虚构论文编号，演示手动交接。统计结果来自[本地脚本](examples/check_batch.py)，全程未调用模型。*
 
 ## 开始
 
-建议 Python 3.12。从仓库根目录用 PowerShell 运行。核心只使用标准库，无需启动桌面或 Docker。
+准备 Windows 和 Python **3.11 或 3.12**。从[发行页](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest)下载 `core` 压缩包。需要图形界面就把同版本的 `desktop` 包解压到同一目录。用 `Get-FileHash` 对照 `SHA256SUMS`，在包含 `Setup.ps1` 的目录打开 PowerShell。
+
+**先试一单。** 只需核心包，无需安装三个客户端、配置密钥或启动 Docker。
 
 ```powershell
-python -I -B -X utf8 hc.py connector_status
-$task = '{"kind":"demo","title":"offline","request_id":"demo-001"}' | python -I -B -X utf8 hc.py dispatch - | ConvertFrom-Json
-@{ id = $task.id } | ConvertTo-Json -Compress | python -I -B -X utf8 hc.py task_wait -
+python -I -B -X utf8 examples/peer_demo.py
 ```
 
-把 `hc.py serve` 作为本机 stdio MCP 服务只接给 Codex。使用绝对路径和可信解释器。参见 [工作流与配置](docs/operations.md) 及 [路由技能](skills/codex-harness-routing/SKILL.md)。不要把控制面暴露给执行端。
+脚本在本机 `inbox` 创建一条 Demo 任务，用两个端的身份依次派发、接单、报告 60% 进度和结项。终端应显示 `Hermes received: Total = 6 · Unique = 5 · Duplicate = P03`。保留输出的 `T-` 编号，打开工作台后可以搜索它，查看每一步的记录。
 
-| 任务 | 处理方式 |
-| --- | --- |
-| research / code | 给 Hermes 或 DSH 单次发送限定材料。默认 OpenCode Go deepseek-v4.1-flash。先查实际接单端额度，再进入队列，启动前复核。 |
-| download | 使用已批准的公开 HTTPS 直链清单，逐个下载、记录摘要，复用已核验缓存。 |
-| run / watch | 运行可信 Python 入口，或只等待一个 Windows 进程退出。等待时不调用模型。 |
-| demo | 离线示例，用于检查安装、事件与总审流程。 |
+**选择安装方式。** 下表命令选一条运行。安装目录需要长期保留。
 
-结果返回为 `returned`，需要 Codex 核对证据并登记审查结论。不会自动写回源码。核心需要用户本机已有的执行端和凭据，不随包分发。当前适配器基于默认 Windows 安装布局，其他版本需要验证。模型请求可能计费，额度预检不能保证供应商不会另外计费。详见 [隐私与信任边界](SECURITY.md)。
+| 想怎么用 | PowerShell | 会发生什么 |
+| --- | --- | --- |
+| 先用三端工作台，或只连 Hermes 和 DSH | `.\Setup.ps1 -Standalone -Desktop` | 安装桌面依赖，创建“三端工作台”快捷方式，保留现有客户端配置 |
+| 工作台也接入 Codex | `.\Setup.ps1 -Desktop` | 另备份并注册 Codex 的 MCP 配置和路由技能 |
+| 只用 MCP 手动交接 | `.\Setup.ps1 -Standalone` | 检查 Python，接着按下节生成各端配置 |
+| 无界面自动接单 | `.\Setup.ps1 -Standalone -Worker` | 安装 Windows 工作进程依赖，模型与项目另行配置 |
 
-发行包检查会在 Windows 上使用临时配置实际安装、启动注册的 MCP 服务并复测重装。使用文件身份核对入口，兼容同一目录的不同路径写法。
+安装桌面或工作进程会创建 `.venv` 并下载依赖。已有环境可以先运行 `.\Setup.ps1 -CheckOnly`。[指定 Python、更新和卸载](docs/operations.md#安装更新和移除)
 
-开发验证运行 `python -B -m unittest discover -s tests -v`。暂存后运行 `python -B tools/audit.py` 检查公开内容。发布环境安装 PyYAML 后用 `python -B tools/audit.py --release` 同时解析工作流。每个版本见 [变更记录](CHANGELOG.md)。核心依 [MIT](LICENSE) 发布。
+## 接入客户端
+
+使用桌面或工作进程环境时，在安装目录运行以下命令。仅核心安装请把 `.\.venv\Scripts\python.exe` 换成 `python`。
+
+```powershell
+.\.venv\Scripts\python.exe -I -B -X utf8 tools/install.py --client hermes
+.\.venv\Scripts\python.exe -I -B -X utf8 tools/install.py --client dsh
+```
+
+1. 每条命令只打印该端的 MCP 配置。分别将 `harness_workbench` 下的 `command` 和 `args` 填入对应客户端的本地 stdio 服务，保留其他配置。客户端支持 `mcpServers` 时可直接合并该条目。输出含本机路径，请勿公开。
+2. 重新连接，在每端调用 `project_list`，检查返回的 `client` 分别为 `hermes`、`dsh`。Codex 可用同样的 `--client codex`，已用安装器注册时跳过。
+3. 在发起端说“用 harness_workbench 把两批清单的去重检查派给 DSH，手动接手，附上验收标准”。在接收端说“查看分给我的任务，接手这条，核对后附证据结项”。也可以直接从桌面点 **新建任务**。
+4. 其他 MCP 客户端可以[登记独立名称](docs/operations.md#其他-mcp-客户端)。所有端使用同一个本机账户和状态目录。名称标识任务归属，只接入可信客户端。
+
+<details>
+<summary>看实际派单窗口，了解哪些操作会调用模型</summary>
+
+<p align="center"><img src="docs/images/dispatch.png" width="520" alt="选择项目、操作、接收端和验收标准，自动执行默认关闭"></p>
+
+文字任务默认手动接手。勾选自动执行后，接收端可通过本机适配器处理材料，无需常开桌面程序。Hermes 和 DSH 的自动模型任务使用 OpenCode Go `deepseek-v4.1-flash`，入队前和执行前均检查接收端额度。Codex 使用本机 CLI 的登录和受限调用参数。外部 MCP 客户端手动接手，连接器不会为其启动自定义程序。
+
+</details>
+
+## 使用案例
+
+| 从哪开始 | 怎样交接 | 从哪里验收 |
+| --- | --- | --- |
+| Hermes → DSH | 整理两份文献编号，交给 DSH 核对重复项 | 在同一任务查看 6 条记录、5 篇、P03 和复现命令 |
+| DSH → Codex → Hermes | DSH 标出测试失败位置，Codex 判断影响，再转给 Hermes 整理跟进清单 | 进度记录保留每次转交的说明和下一步 |
+| 本机项目有多个副本 | 在“版本对比”核对路径和差异，合并独立修改，逐项选择冲突版本 | 项目工作台对当前副本复验，检查差异后确认整组写回，可撤回 |
+| 习惯由 Codex 统筹 | Codex 安排资料整理、代码排错或调用已批准的下载、运行、监测配方 | 三端任务用 `T-` 编号。原有 `HC-` 个人任务可从“设置 → 打开 Codex 个人队列”审核 |
+
+## 工作原理
+
+```mermaid
+flowchart TB
+  C[Codex] <--> W["任务中心 · stdio MCP"]
+  H[Hermes] <--> W
+  D[DSH] <--> W
+  M[其他 MCP 客户端] <--> W
+  W <--> Q[("SQLite · 任务与项目卡")]
+  UI["桌面 · 授权与审核"] <--> Q
+  Q <-->|自动任务| A[按需工作进程]
+  A <-->|指定材料| L[接收端模型]
+  A <-->|批准的检查| T[断网 Docker 容器]
+
+  UI -->|确认写回| P[原项目文件]
+  style W fill:#5044c8,color:#fff,stroke:#382ba3
+  style Q fill:#eeecff,color:#2f246c,stroke:#8477db
+  style A fill:#dcf5ed,color:#11523f,stroke:#41a488
+```
+
+- **日常协作**只用本机数据库。每个 MCP 客户端启动自己的 stdio 进程。无常驻 HTTP 服务，手动交接不唤醒模型。
+- **工程功能按需开启**。在“项目权限”指定目录、接收端、文件、操作和有效期。运行测试还要选本地 Python 镜像与固定命令。修改落在工作副本，原项目写回需本机审核。Python 跨文件检查能发现部分参数和返回字段问题，仍需测试覆盖实际行为。
+- **隐私与边界**。共享库可能包含材料、路径、源码副本和日志。模型任务会把指定内容发给对应供应商。请先看[权限与安全说明](SECURITY.md)。发布包不包含个人配置、模型密钥、数据库、缓存或真实项目。
+
+[操作手册与 MCP 参数](docs/operations.md) · [迁移与回退](docs/migration.md) · [版本记录](CHANGELOG.md) · [核心许可](LICENSE) · [桌面许可](desktop/LICENSE) · [Lucide 图标许可](desktop/ui4/LUCIDE-LICENSE)

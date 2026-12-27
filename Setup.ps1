@@ -1,6 +1,6 @@
 # Windows source install. Keep the extracted directory in place.
 [CmdletBinding()]
-param([switch]$Desktop, [string]$Python, [switch]$CheckOnly,
+param([switch]$Standalone, [switch]$Worker, [switch]$Desktop, [string]$Python, [switch]$CheckOnly,
       [ValidateSet('auto','hermes','dsh','local')][string]$Endpoint)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -54,14 +54,16 @@ if ($Desktop -and -not (Test-Path -LiteralPath $requirements)) {
 if ($CheckOnly) { Write-Output 'Setup prerequisites ready'; return }
 $options = @()
 if ($Endpoint) { $options += @('--endpoint', $Endpoint.ToLowerInvariant()) }
-if ($Desktop) {
+if ($Standalone) { $options += '--standalone' }
+if ($Desktop -or $Worker) {
+    if (-not $Desktop) { $requirements = Join-Path $root 'workbench/requirements.txt' }
     $venv = Join-Path $root '.venv'
     & $Python -I -B -m venv $venv
-    if ($LASTEXITCODE) { throw 'Cannot create a desktop environment.' }
+    if ($LASTEXITCODE) { throw 'Cannot create a local environment.' }
     $Python = Join-Path $venv 'Scripts/python.exe'
     & $Python -I -B -m pip install --disable-pip-version-check '--only-binary=:all:' -r $requirements
-    if ($LASTEXITCODE) { throw 'Desktop install failed before registration.' }
-    $options += '--desktop'
+    if ($LASTEXITCODE) { throw 'Dependency install failed before registration.' }
+    if ($Desktop) { $options += '--desktop' }
 }
 & $Python -I -B -X utf8 $install @options
 if ($LASTEXITCODE) { throw 'Registration failed. Review the message above.' }

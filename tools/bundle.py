@@ -22,7 +22,7 @@ def build():
             for f in sorted(files):
                 if name == "desktop" and not f.startswith("desktop/"):
                     continue
-                if name == "core" and (f.startswith(("desktop/", ".github/")) or f == "tests/test_desktop.py"):
+                if name == "core" and (f.startswith(("desktop/", ".github/")) or f.endswith("desktop.py")):
                     continue
                 raw = subprocess.check_output(["git", "show", ":" + f], cwd=ROOT)
                 z.writestr(zipfile.ZipInfo(f), raw, compress_type=zipfile.ZIP_DEFLATED)
