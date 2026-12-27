@@ -5,22 +5,47 @@ param([switch]$Desktop, [string]$Python, [switch]$CheckOnly,
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = $PSScriptRoot
-if (-not $Python) {
-    $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
+function Find-HarnessInterpreter {
+    param([string]$Executable, [string[]]$Selector = @())
+    # Windows PowerShell 5.1 can treat redirected native stderr as a terminating error.
+    # Only this probe may fail. Registration and installation still stop on any error.
+    $ErrorActionPreference = 'Continue'
+    $probe = 'import json,sys;sys.exit(1) if sys.version_info[:2] not in ((3,11),(3,12)) else print(json.dumps(sys.executable))'
+    try {
+        $raw = & $Executable @Selector -I -B -c $probe 2>$null
+        if ($LASTEXITCODE -ne 0 -or -not $raw) { return }
+        $resolved = ConvertFrom-Json -InputObject $raw -ErrorAction Stop
+        if ($resolved -is [string] -and (Test-Path -LiteralPath $resolved -PathType Leaf)) { return $resolved }
+    } catch { return }
+}
+
+if ($Python) {
+    $Python = Find-HarnessInterpreter -Executable $Python
+    if (-not $Python) { throw 'The specified -Python must be a working Python 3.11 or 3.12 executable.' }
+} else {
+    $launcher = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($launcher) {
         foreach ($version in @('-3.12', '-3.11')) {
-            $candidate = & $launcher.Source $version -I -B -c "import sys;print(sys.executable)" 2>$null
-            if ($LASTEXITCODE -eq 0 -and $candidate) { $Python = $candidate; break }
+            $Python = Find-HarnessInterpreter -Executable $launcher.Source -Selector $version
+            if ($Python) { break }
+        }
+    }
+    if (-not $Python) {
+        $candidates = @(Get-Command python.exe -CommandType Application -All -ErrorAction SilentlyContinue |
+            Where-Object { $_.Source -notmatch '\\WindowsApps\\' } | Select-Object -ExpandProperty Source)
+        foreach ($name in @('Python312', 'Python311')) {
+            $candidates += "$env:LOCALAPPDATA\Programs\Python\$name\python.exe"
+            $candidates += "$env:ProgramFiles\$name\python.exe"
+            $candidates += "$env:SystemDrive\$name\python.exe"
+        }
+        foreach ($candidate in ($candidates | Select-Object -Unique)) {
+            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { continue }
+            $Python = Find-HarnessInterpreter -Executable $candidate
+            if ($Python) { break }
         }
     }
 }
-if (-not $Python) {
-    $exe = Get-Command python.exe -ErrorAction SilentlyContinue
-    if ($exe -and $exe.Source -notmatch 'WindowsApps') { $Python = $exe.Source }
-}
 if (-not $Python) { throw 'Python 3.11/3.12 required. Set -Python to the full path of python.exe.' }
-& $Python -I -B -c "import sys; assert (3,11) <= sys.version_info[:2] <= (3,12)"
-if ($LASTEXITCODE) { throw 'Please use Python 3.11 or 3.12.' }
 $install = Join-Path $root 'tools/install.py'
 $requirements = Join-Path $root 'desktop/requirements.txt'
 if ($Desktop -and -not (Test-Path -LiteralPath $requirements)) {

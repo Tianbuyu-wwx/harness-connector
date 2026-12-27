@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 
 out = Path(__file__).resolve().parents[1] / "dist"
@@ -38,6 +39,25 @@ def check():
                                cwd=root, env=env, check=True, timeout=35, capture_output=True,
                                input=json.dumps(data) if data else "", encoding="utf8")
             return p.stdout
+
+        if os.name == "nt":
+            # Exercise the README entry point against the actual zip without touching the user profile.
+            profile = root / "isolated profile"
+            setup_env = dict(env, CODEX_HOME=str(profile))
+            def install_ps(*args):
+                subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File",
+                                str(root / "Setup.ps1"), *args], cwd=root, env=setup_env,
+                               check=True, capture_output=True, timeout=50)
+            install_ps("-Endpoint", "hermes")
+            config = profile / "config.toml"
+            initial = config.read_bytes()
+            entry = tomllib.loads(initial.decode("utf8"))["mcp_servers"]["harness_connector"]
+            assert str(root / "hc.py") in entry["args"] and entry["args"][-1] == "serve"
+            assert json.loads(cli("hc.py", "connector_status"))["endpoint"] == "hermes"
+            install_ps()
+            assert config.read_bytes() == initial
+            assert json.loads(cli("hc.py", "connector_status"))["endpoint"] == "hermes"
+            print("Windows PowerShell auto-discovery, extracted setup and reinstall verified")
 
         for endpoint in ("dsh", "hermes", "local", "auto"):
             cli("tools/install.py", "--codex-home", str(root / "profile"), "--endpoint", endpoint)

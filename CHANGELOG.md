@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.1
+
+- Fixed Windows PowerShell 5.1 stopping setup when the Python launcher could not find a requested version. Probe supported interpreters on PATH and in standard installation folders, skipping WindowsApps aliases.
+- Validate explicit interpreter selection without falling back. Added Windows regression tests for failed launcher discovery and read-only checks.
+- Exercise the documented PowerShell setup and repeat installation from the extracted release with temporary Codex and connector profiles in CI.
+
 ## 0.4.0
 
 - Added persistent Hermes-only, DSH-only, local-only and automatic modes to Windows setup and the optional desktop. Disabled endpoints are skipped by discovery, quota lookup and dispatch. The MCP API can read but cannot modify this setting.

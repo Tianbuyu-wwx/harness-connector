@@ -2,13 +2,15 @@
 
 [![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)
 
-**0.4.0 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
+**0.4.1 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
 
 Local-first task dispatch for Codex. One optional worker is enough. Single-user, Windows-first. The offline demo and tests do not require provider credentials.
 
 ## 安装和桌面
 
-从 [Releases](https://github.com/Tianbuyu-wwx/harness-connector/releases) 下载 core 源码包并核对 SHA256SUMS，解压到长期保留的目录。可选的 desktop 源码包解压到同一位置。Windows 支持 Python 3.11 或 3.12。解压后打开 PowerShell，使用 `.\Setup.ps1` 安装核心。使用 `.\Setup.ps1 -Desktop` 会额外创建独立环境并安装桌面依赖。已有合适环境也可以直接使用下列命令。桌面安装只需选第二组。
+从 [Releases](https://github.com/Tianbuyu-wwx/harness-connector/releases) 下载 core 源码包并核对 SHA256SUMS，解压到长期保留的目录。可选的 desktop 源码包解压到同一位置。Windows 支持 Python 3.11 或 3.12。解压后打开 PowerShell，使用 `.\Setup.ps1` 安装核心。使用 `.\Setup.ps1 -Desktop` 会额外创建独立环境并安装桌面依赖。可先运行 `.\Setup.ps1 -CheckOnly` 检查环境，不会写入配置。系统的 Python 启动器失效时会继续查找 3.12 或 3.11。指定解释器时用 `.\Setup.ps1 -Python "<python.exe 的完整路径>"`。详见[安装排错](docs/operations.md#安装更新和移除)。
+
+已有合适环境也可以直接使用下列命令。桌面安装只需选第二组。
 
 ```powershell
 # 仅核心
