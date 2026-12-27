@@ -134,10 +134,12 @@ def inspect_result(board):
     mode=combo(options)
     form.field('审核决定',mode)
     entries=[]
-    for condition in obj['conditions']:
+    for i,condition in enumerate(obj['conditions']):
         w=QLineEdit()
         w.setMaxLength(600)
         w.setPlaceholderText('填写实际核对依据，退回时可留空')
+        facts=obj.get("local_checks",[])
+        if i<len(facts) and facts[i]:w.setText(facts[i])
         form.field(condition,w)
         entries.append(w)
     note=text_area(hint='记录结论或需要补充的具体事项',height=60)

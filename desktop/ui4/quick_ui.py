@@ -53,7 +53,7 @@ class Start(QWidget):
           QComboBox::drop-down{width:25px;border:none} QComboBox::down-arrow{image:none}
           QComboBox:focus{border-color:#7769e6}""")
         self.draft = board.path.with_name(board.path.name + ".draft.json")
-        self.nonce = uuid.uuid4().hex
+        self.nonce = "quick-"+uuid.uuid4().hex
         self.files = []
         self.output = ""
         self.last = ""
@@ -251,7 +251,7 @@ class Start(QWidget):
     def changed(self):
         self.issue.hide()
         self.hide_output()
-        self.nonce = uuid.uuid4().hex
+        self.nonce = "quick-"+uuid.uuid4().hex
         self.flush.start(380)
         self.files_row.setVisible(bool(self.files))
         self.peer.setVisible(self.mode.currentData()=="manual" and not self.files)

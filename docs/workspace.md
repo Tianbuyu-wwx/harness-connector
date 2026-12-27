@@ -103,3 +103,11 @@ Choose a local shortcut or a manual recipient. Compare two lists, inspect accept
 在当前聊天说「继续刚才的任务」或「把这份结果交给 Hermes 补来源」。宿主需要提供本轮对话已有的任务编号、原请求号或项目。多项按标题选，工作台不读取聊天记录。task_context 返回 transfer 时确认预览后调用 task_update，返回 revise 时确认后调用 task_review。待审普通结果可原编号转给另一端，历史材料不自动追加。桌面点「转交」预览，支持的本机程序可打开，其他端复制接手指令后自行粘贴发送。等待人工接手不计为已执行。
 
 Use task_context with a task ID, an original request ID or a project to resume in any participating client. Confirm a preview before transferring an open task or returning a reported result to a different peer. Manual queues never send chat messages.
+
+## 1.4.0
+
+普通结果一键收下，写一句退回，采纳可撤销。
+
+首页手动派发的普通结果提供「收下」「让它补充」和「逐项核对」。收下后可撤销，状态为 adopted，核验状态仍是 reported。补充沿用原编号，等待原端手动接手。目标与工程任务仍需核对，明确匹配的本机检查才带入依据，其余留空。差异预览仅供查看，写回要重新比对原件。右下角提醒只在自动任务返回或受阻时出现。
+
+Accept a simple personal result locally or send it back with one sentence. Adoption is reversible and never counts as verification. Explicit checks and publishing edits remain separate.

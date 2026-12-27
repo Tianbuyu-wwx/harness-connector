@@ -1,5 +1,10 @@
 # Changes
 
+## 1.4.0
+
+- 普通结果一键收下，写一句退回，采纳可撤销。
+- Accept a simple personal result locally or send it back with one sentence. Adoption is reversible and never counts as verification. Explicit checks and publishing edits remain separate.
+
 ## 1.3.0
 
 - 原聊天查进度和结果，手动交接一次确认。

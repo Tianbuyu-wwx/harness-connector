@@ -80,6 +80,7 @@ class Notice:
         self.hwnd=None
         self.closed=False
         self.display=None
+        self.seen=set()
     def add(self,i):
         self.ids=(self.ids+[i])[-5:]
     def update(self,c,enabled):
@@ -88,20 +89,23 @@ class Notice:
             if self.thread and self.display is not None:self.events.put(False)
             self.display=None
             return
-        rows=c.execute("""SELECT t.id,t.owner,t.state,t.pct,d.status,d.started,d.ended FROM tasks t JOIN deliveries d USING(id)
+        rows=c.execute("""SELECT t.id,t.owner,t.state,t.pct,d.status,d.started,d.ended,d.n FROM tasks t JOIN deliveries d USING(id)
                          WHERE t.id IN ("""+','.join('?' for _ in self.ids)+""") AND d.n=(SELECT MAX(n) FROM deliveries WHERE id=t.id)
                          ORDER BY CASE WHEN d.status='running' THEN 0 ELSE 1 END,d.n DESC""",self.ids).fetchall()
         if not rows:return
-        active=[r for r in rows if r[4]=='running']
+        self.seen.intersection_update((r[7],r[2]) for r in rows)
+        rows=[r for r in rows if r[2] in ('done','blocked') and (r[7],r[2]) not in self.seen]
+        if not rows:return
+        self.seen.add((rows[0][7],rows[0][2]))
         remaining=c.execute("SELECT count(*) FROM deliveries WHERE status='waiting'").fetchone()[0]
-        row=active[0] if active else rows[0]
+        row=rows[0]
         from datetime import datetime
         elapsed=0
         if row[5]:
             delta=(datetime.fromisoformat(row[6]) if row[6] else datetime.now().astimezone())-datetime.fromisoformat(row[5])
             elapsed=max(0,int(delta.total_seconds()))
         key=tuple(row[:5])+(elapsed,)
-        view=(key,len(active),remaining)
+        view=(key,0,remaining)
         if self.display==view:return
         self.display=view
         if not self.thread:
@@ -209,15 +213,13 @@ class Notice:
                     gui.ShowWindow(h,co.SW_HIDE)
                     active=None
                     continue
-                previous=active
                 active=v
                 end=active[0][1]
                 if end in ENDS and end not in marks:
                     marks[end]=handles.enter_context(app_icons.native_icon(end,s(23)))
-                last=not previous or active[0][0]!=previous[0][0] or active[0][2]!=previous[0][2]
                 until=0 if v[1] else time.monotonic()+6
                 gui.InvalidateRect(h,None,False)
-                if last:gui.ShowWindow(h,co.SW_SHOWNOACTIVATE)
+                gui.ShowWindow(h,co.SW_SHOWNOACTIVATE)
                 gui.UpdateWindow(h)
         finally:
             if self.hwnd:gui.DestroyWindow(self.hwnd)

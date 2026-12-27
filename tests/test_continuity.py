@@ -50,6 +50,55 @@ class Workflow(unittest.TestCase):
                     decision=action,request_id=i+action+str(o['task']['version']),note='Compare counts',
                     checks='Read six rows\nChecked P03')
 
+    def test_local_adoption_is_reversible_not_verified(self):
+        import outcomes
+        import surface
+        i=self.call("user","task_create",**dict(self.new,criteria=outcomes.DEFAULT,request_id="quick-simple"))["task"]["id"]
+        def record(o,undo=False):
+            outcomes.record(m,self.db,i,o["task"]["version"],1,o["delivery"]["n"],undo)
+        n=surface.Notice(self.db)
+        n.thread=True
+        n.add(i)
+        self.update(i,"accept")
+        with m.connect(self.db) as c:
+            n.update(c,True)
+            self.assertTrue(n.events.empty())
+        self.update(i,"finish",evidence="Checked")
+        with m.connect(self.db) as c:
+            n.update(c,True)
+            n.update(c,True)
+            self.assertEqual(n.events.qsize(),1)
+        first=self.get(i)
+        self.assertTrue(first["can_adopt"])
+        record(first)
+        self.assertRaises(m.Fault,record,first)
+        second=self.get(i)
+        self.assertEqual(second["review_state"],"adopted")
+        self.assertEqual(second["verification_state"],"reported")
+        self.assertFalse(second["rounds"][0]["checks"])
+        self.assertRaises(m.Fault,self.call,"dsh","task_review",**self.decision(i,"adopt"))
+        record(second,True)
+        self.assertEqual(self.get(i)["review_state"],"pending")
+        self.call("user","task_review",**self.decision(i,"return"))
+        self.finish(i)
+        self.assertRaises(m.Fault,record,first)
+        self.assertNotEqual(first["delivery"]["n"],self.get(i)["delivery"]["n"])
+        self.call("user","project_save",project="demo",title="New",brief="Test",rev=1)
+        self.assertFalse(self.get(i)["can_adopt"])
+
+    def test_local_evidence_matches_conditions(self):
+        import outcomes
+        evidence=dict(run=dict(exit=0,seconds=2),proof=dict(reason="Checked",count=5,passed=True))
+        rule="命令成功\nCheck version\n测试通过"
+        values=outcomes.facts(rule,evidence,False)
+        self.assertEqual(values[1],"")
+        self.assertIn("0",values[0])
+        self.assertIn("5",values[2])
+        self.assertEqual(outcomes.facts(rule,evidence,True),[""]*3)
+        i=self.start()
+        self.finish(i)
+        self.assertFalse(self.get(i)["can_adopt"])
+
     def test_weak_receipt_and_return(self):
         i=self.start()
         self.finish(i)

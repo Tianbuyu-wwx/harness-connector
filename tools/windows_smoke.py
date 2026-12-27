@@ -198,7 +198,22 @@ def check():
     assert "仅 A 1" in quick.summary.text() and "两批都有 1" in quick.summary.text()
     quick.editor.setPlainText("交给 Hermes 检查")
     assert quick.plan[:2] == ("manual", "hermes")
-    quick.editor.clear()
+    quick.go.click()
+    sample_task=board.cur["task"]
+    for action in ("accept","finish"):
+        sample_task=rpc(clients["hermes"], "task_update", dict(id=sample_task["id"],rev=1,
+            version=sample_task["version"],action=action,note="Checked",evidence="P03 repeated"))["task"]
+    board.reset(sample_task["id"])
+    assert board.primary.text().strip()=="收下"
+    board.primary.click()
+    assert board.cur["review_state"]=="adopted" and board.cur["verification_state"]=="reported"
+    board.primary.click()
+    assert board.cur["review_state"]=="pending"
+    board.revisebtn.click()
+    board.revisionDialog.note.setText("Add a reference")
+    board.revisionDialog.note.returnPressed.emit()
+    assert board.cur["task"]["id"]==sample_task["id"] and board.cur["task"]["next_step"]=="Add a reference"
+    print("Adopt, undo and return tested on the same task")
     board.task_board()
     print("Quick page local lists passed without a model")
     welcome = Home(board)

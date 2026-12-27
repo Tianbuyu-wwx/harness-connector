@@ -16,7 +16,7 @@ def install(m):
     m.TOOLS['task_create']['inputSchema']['properties'].update(fields)
     m.TOOLS['task_list']['inputSchema']['properties'].update(
         goal_id=text(32),view=m.choice(['all','active','mine','blocked','done','review']),
-        search=text(160),cursor=text(80),review_state=m.choice(['open','legacy','receipt','approved','pending','returned']))
+        search=text(160),cursor=text(80),review_state=m.choice(['open','legacy','receipt','approved','adopted','pending','returned']))
     m.TOOLS['task_list']['description']+=' view=mine 待办，review 待审，all 按优先级。cursor 续页，变化后重读。'
     m.TOOLS['task_get']['inputSchema']['properties']['round']=m.number()
     m.TOOLS['task_update']['inputSchema']['properties'].update(preview=text(64),items=text(3200))
@@ -211,6 +211,9 @@ def detail(m,c,out,a):
           v.reviewer,v.decision,v.note,v.checks,v.stamp FROM deliveries d LEFT JOIN rounds r USING(n)
           LEFT JOIN reviews v USING(n) WHERE d.id=? ORDER BY d.n DESC,v.rowid DESC LIMIT ? OFFSET ?""",
           t['id'],a.get('limit',12),a.get('offset',0))
+    import outcomes
+    out['can_adopt']=not old and outcomes.eligible(c,t,s)
+    out['local_checks']=outcomes.facts(t['criteria'],rc,old)
     out['rounds']=history
     out['independent_reviews']=m.many(c,'SELECT id,related,reason FROM independent_tasks WHERE id=? OR related=?',t['id'],t['id'])
     if 'round' in a:

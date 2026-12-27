@@ -2,7 +2,7 @@
 """One bounded, snapshot-consistent list for MCP and Qt."""
 import json
 
-LABELS={'legacy':'历史已返回','pending':'待验收','approved':'已通过','returned':'待补充','receipt':'已收回执'}
+LABELS={'adopted':'已采纳','legacy':'历史已返回','pending':'待验收','approved':'已通过','returned':'待补充','receipt':'已收回执'}
 ACTIONS={'queued':'等待接单','handoff':'核对交接并接手','running':'查看进度','blocked':'核对受阻原因',
          'cancelled':'已取消','done':'查看回执'}
 

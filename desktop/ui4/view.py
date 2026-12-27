@@ -12,12 +12,12 @@ from PyQt5.QtWidgets import (QWidget,QFrame,QDialog,QMenu,QAction,QListView,QSty
     QVBoxLayout,QStackedWidget,QSplitter,QScrollArea)
 from PyQt5.QtGui import QPen,QBrush,QKeySequence,QColor,QLinearGradient,QPainterPath,QTextOption
 from desk_ui import *
-import center,dispatch,surface,peers
+import center,dispatch,surface,peers,outcome_ui
 from center import DB,ENDS,OPEN
 ROOT=Path(center.__file__).resolve().parent
 ACTOR={'user':'我','codex':'Codex','hermes':'Hermes','dsh':'DSH'}
 STATES={'queued':'待接单','running':'进行中','handoff':'待接手','blocked':'需处理','done':'已返回','cancelled':'已取消'}
-ACTIONS={'approve':'已验收','return':'退回补充','correct':'更正审核','retry':'重试','create':'派发','accept':'接单','block':'受阻','cancel':'取消','transfer':'转交','finish':'完成','progress':'进度更新'}
+ACTIONS={'adopt':'收下结果','unadopt':'撤销采纳','approve':'已验收','return':'退回补充','correct':'更正审核','retry':'重试','create':'派发','accept':'接单','block':'受阻','cancel':'取消','transfer':'转交','finish':'完成','progress':'进度更新'}
 ACTOR.update({k:k for k in ENDS if k not in ACTOR})
 ACTOR.update({k:v['label'] for k,v in peers.CLIENTS.items()})
 AGENTS={**{n:(n,'#48536b',PAPER) for n in ENDS},'user':('send',ACCENT,TINT)}
@@ -392,7 +392,9 @@ class Board(QWidget):
         self.hostbtn=button('打开接收端',None,self.open_host,'soft','复制接手指令。没有桌面入口时只复制。')
         self.hostbtn.hide()
         self.stopbtn=button('取消任务',None,lambda:self.transfer(True),'alert')
-        self.buttons=add(box('h',(26,14,26,15),9),(self.saveinfo,1),self.stopbtn,self.routebtn,self.hostbtn,self.reviewbtn,self.openbtn,self.primary)
+        self.revisebtn=button('让它补充',None,lambda:outcome_ui.request(self),'tint')
+        self.inspectbtn=button('逐项核对',None,self.inspect_result,'ghost')
+        self.buttons=add(box('h',(20,14,20,15),6),(self.saveinfo,1),self.stopbtn,self.routebtn,self.hostbtn,self.reviewbtn,self.openbtn,self.inspectbtn,self.revisebtn,self.primary)
         self.cards=add(box('v'),self.detailhead,line(),(self.body,1),line(),self.buttons)
         self.emptyTitle=txt('选一条任务查看详情',17,600,INK,True)
         self.summary=txt('',14,400,MUTED,True)
@@ -824,6 +826,7 @@ class Board(QWidget):
             self.stateLabel.setText('已修复');self.stateLabel.setStyleSheet('color:#166448;background:#e5f8ed;border-radius:6px;padding:4px 9px;')
             self.route.seq[-1]=(*STATUS['blocked'],'原测试失败',d.get('ended'));self.route.update()
             self.route.setAccessibleName('原测试失败，后续修复已通过')
+        if st in ('done','blocked') and not changed:self.hint.hide()
         live=st in OPEN and not resolved
         self.can_open_host=live and d.get("mode")=="manual" and st in ("queued","handoff")
         self.hostbtn.setVisible(self.can_open_host and self.width()>=1120)
@@ -833,8 +836,15 @@ class Board(QWidget):
         if st=='done' and obj.get('review_state') in ('pending','legacy','approved'):
             self.primary.setText('  '+('复核决定' if obj['review_state']=='approved' else '验收结果'))
             self.primary.setIcon(icon('file-check-2',PAPER,16))
-        self.primary.setAccessibleName(self.primary.text().strip())
+        easy=obj.get('can_adopt',False)
+        self.revisebtn.setVisible(easy and obj['review_state']=='pending')
+        self.inspectbtn.setVisible(easy and obj['review_state']=='pending')
         self.primary.setEnabled(True);self.primary.setToolTip('')
+        if easy:
+            self.primary.setText('撤销采纳' if obj['review_state']=='adopted' else '收下')
+            self.primary.setIcon(icon('rotate-cw' if obj['review_state']=='adopted' else 'check',PAPER,16))
+            self.primary.setToolTip('只记录个人选择，未核验事实')
+        self.primary.setAccessibleName(self.primary.text().strip())
         self.reviewbtn.setVisible(operation[1] in ('pending','later'))
         self.reviewbtn.setText('  审核整组' if rc.get('group') else '  查看新版差异' if operation[1]=='later' else '  审核改动')
         self.reviewbtn.setAccessibleName(self.reviewbtn.text().strip())
@@ -889,11 +899,20 @@ class Board(QWidget):
                 source={'model':'模型陈述','peer':'执行端报告','local':'本机执行','legacy':'历史记录'}.get(
                     (o.get('rounds') or [{}])[0].get('source'),'执行端报告')
                 proof_state={'reported':'尚未独立核验','stale':'依据已变','reviewed':'已人工核对','passed':'测试通过','failed':'测试未通过'}.get(o['verification_state'],'等待核对')
-                body=block(source+'  ·  '+proof_state+'  ·  '+o['label'],t['criteria'])+body
+                evidence=t['evidence'] or '本轮没有可用依据'
+                changes=outcome_ui.snippet(self.watch,o)
+                if changes:body+=block("本轮副本差异预览",changes)
+                body+=block(source+'  ·  '+proof_state+'  ·  '+o['label'],evidence)
+                if not o.get("can_adopt"):
+                    facts=o.get("local_checks",[])
+                    details=[name+"　"+(fact or "需人工核对") for name,fact in zip(o["conditions"],facts)]
+                    body+=block("核对依据","\n".join(details) or t["criteria"])
+                elif o['review_state']=='pending':
+                    body+=block("待你决定","收下只记录采纳。要求核验请点逐项核对。")
             proof=rc.get('proof')
             if proof and d.get('status') in ('done','blocked'):
                 gate='命令'+('成功' if proof['exit_ok'] else '失败')+'   ·   '+proof['reason']+'   ·   '+('落盘已核对' if state=='published' and rc.get('group') else '待审核写回' if state=='pending' else '未核验最终交付')
-                body=block('分层验收',gate)+body
+                body+=block('本轮检查' if not o.get('obsolete') else '历史检查，依据已变化',gate)
             if state:
                 color=GREEN if state=='published' else ACCENT if state=='pending' else MUTED
                 body='<p style="margin:0 0 10px;font-size:14px;color:'+color+'"><b>'+safe(self.operation[2])+'</b></p>'+body
@@ -1023,9 +1042,14 @@ class Board(QWidget):
         with center.connect(self.path,True) as c:c.execute('UPDATE control SET paused=1-paused WHERE single=1')
         if self.live:dispatch.wake(center,self.path)
         self.refresh()
+    def inspect_result(self):
+        from continuity import inspect_result
+        inspect_result(self)
     def primary_action(self):
         if not self.cur:return
         current=self.cur
+        if current.get('can_adopt'):
+            outcome_ui.adopt(self);return
         if current['task']['state']=='done' and current.get('review_state') in ('pending','legacy','approved'):
             from continuity import inspect_result
             inspect_result(self);return
@@ -1048,7 +1072,7 @@ class Board(QWidget):
             win.layout().addWidget(add(box('h',(0,4,0,4),15),(add(box('v',0,4),txt(name,14,600),txt(hint,13,400,MUTED,True)),1),widget))
         option('省内存模式','开启后，三端排队执行。关闭后每端可同时执行一单。',one)
         win.layout().addWidget(line())
-        option('右下角进度提醒','提醒不抢焦点，任务结束后自动收起。',two)
+        option('右下角进度提醒','自动任务仅在完成、待决定或受阻时提醒。',two)
         win.layout().addWidget(txt("今日模型任务启动次数　%s / %s"%(self.ctl['started_today'],self.ctl['daily_limit']),13,400,MUTED))
         def personal():
             subprocess.Popen([str(Path(sys.executable).with_name('pythonw.exe')),'-I','-B','-X','utf8',str(HERE.parent/'board.py')],close_fds=True)
