@@ -106,8 +106,10 @@ class Manager(QDialog):
         key = self.key.text()
         if not self.pick.currentData() and key in (*m.ENDS, *self.rows):
             raise ValueError("身份已存在，请在上方列表选中原身份")
-        if state == "removed" and (api.HOME/"registration"/("oc-"+peers.identity(key)+".json")).exists():
-            raise ValueError("先撤销接入，保留其他服务")
+        ledger=api.HOME/"registration"/("oc-"+peers.identity(key)+".json")
+        if ledger.exists() and (state == "removed" or
+                                Path(json.loads(api.wc.read(ledger))["path"]) != Path(self.file.text())):
+            raise ValueError("变更路径或移除身份前，请先从原路径撤销接入，保留其他服务")
         with m.connect(self.db, True) as c:
             peers.register(c, key, self.label.text(), state, "manual" if self.kind.currentIndex() else "opencode",
                            self.file.text(), self.program.currentText())

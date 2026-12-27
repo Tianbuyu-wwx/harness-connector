@@ -51,4 +51,6 @@ print(t['id'])
             with m.connect(db,True) as c:
                 peers.register(c,"opencode","Reconnected",kind="opencode")
             self.assertEqual(run("-c",script),key)
+            with m.connect(db,True) as c:
+                self.assertRaises(ValueError,peers.register,c,"mimic","Reconnected")
             self.assertEqual(m.call("user","task_get",dict(id=key),db)["review_state"],"approved")

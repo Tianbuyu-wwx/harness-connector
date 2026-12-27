@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0-rc.1** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0-rc.2** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 [Workbench guide](docs/workspace.md) · [1.0 compatibility and recovery](docs/compatibility.md#english)
 
@@ -20,7 +20,7 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ## Quick start
 
-**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.1/Harness-Connector-1.0.0-rc.1-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.1/SHA256SUMS)
+**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.2/Harness-Connector-1.0.0-rc.2-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.2/SHA256SUMS)
 
 1. On Windows 10 or 11, open the EXE and click **Install**. The per-user installer includes a private Python runtime and desktop libraries. It works offline. The installer is unsigned. Verify the source and checksum before running it.
 2. The first launch shows registration results for Codex, Hermes and DSH. Reopen configured clients to load their MCP tools. You can open the workbench without any clients. For clients installed later, use **Start → Harness Connector → Reconnect clients**.

@@ -63,3 +63,11 @@ Validate the installer against an independently obtained SHA-256 digest. Local s
 新增单独启用 OpenCode 的端到端测试，关闭其余三个身份，由本机用户派发、OpenCode 协议入口接单和返回、本机用户验收。重新登记后原请求仍指向原编号。详见 [兼容范围与恢复手册](compatibility.md)。此版为预发布，未做真人试用。
 
 First release candidate. Freeze task and review semantics, the compatibility matrix and recovery steps. Recheck disabled peers on waits and repeated submissions. Technical preview only.
+
+## 1.0.0-rc.2
+
+第二个候选版修复单端默认选择、停用端转交、重名身份与撤销接入后保留新增服务。补充四端连续接力和完整回归。
+
+停用原三端且仅启用 OpenCode 时，派单界面自动定位到唯一可选身份。停用后重新启用不会恢复模型自动执行。若 OpenCode 的托管命令已经修改，保留现有文件，需手动核对。四端测试涵盖同一任务连续转交、退回补交、未选材料隔离及审核后文件变化。此版仍为预发布。
+
+The second candidate excludes disabled targets and rejects ambiguous labels. Disabling an identity also turns its custom executor off. Removing a managed OpenCode entry preserves services added later. The manual four-way scenario includes stale receipts and revised output.

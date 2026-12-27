@@ -22,6 +22,7 @@ class Connections(unittest.TestCase):
         with m.connect(self.db, True) as db:
             for key in ("opencode", "fifth", "sixth"):
                 peers.register(db, key, key)
+            self.assertRaises(ValueError,peers.register,db,"sixth","Codex")
             peers.register(db, "sixth", "新名称", "removed")
             peers.register(db, "codex", "Code", "disabled")
             self.assertEqual(len(peers.registry(db)), 4)
@@ -30,6 +31,14 @@ class Connections(unittest.TestCase):
             peers.check_active(db, "sixth", {})
         self.assertIn("sixth", oc.probe("sixth", self.home))
         self.assertRaises(Exception, oc.probe, "codex", self.home)
+
+    def test_added_sibling_is_preserved(self):
+        file=self.home/"config.jsonc"
+        oc.change("oc",file,state=self.home)
+        text=file.read_text("utf8")
+        file.write_text(text[:-2]+', "second": {"enabled": false}}}',"utf8")
+        oc.change("oc",file,True,self.home)
+        self.assertEqual(oc.decode(file.read_text("utf8"))[1],{"mcp":{"second":{"enabled":False}}})
 
     def test_jsonc_round_trip(self):
         for data in ("", "{}", '{"model":"x"}', '{"mcp":{/* here */"a":{"url":"//"},},}',

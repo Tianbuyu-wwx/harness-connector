@@ -762,8 +762,13 @@ class Dispatch(Window):
             b.setIconSize(QSize(23,23));b.setCheckable(True);self.exclusive.addButton(b,i)
             b.setStyleSheet("QPushButton{color:#28334c;background:#fff;border:1px solid #dce0ec;border-radius:9px;padding:0 5px} QPushButton:hover{background:#f4f4fb} QPushButton:checked{background:#eeedff;color:#4034be;border:1px solid #887ef2;font-weight:600} QPushButton:focus{border:2px solid #7366e1}")
             self.agentButtons.append(b);add(self.dest,(b,1))
+        with m.connect(self.db) as c:self.clients=peers.registry(c)
+        choices=[]
         for i,key in enumerate(m.ENDS):
-            if not peers.available(key,peers.CLIENTS):
+            self.agentButtons[i].setToolTip(key)
+            if peers.available(key,self.clients):
+                choices.append(i)
+            else:
                 self.agentButtons[i].setDisabled(True)
                 self.to.model().item(i).setEnabled(False)
         if len(m.ENDS)>4:
@@ -773,7 +778,8 @@ class Dispatch(Window):
         self.lastproject='';self.lastkind='';self.pref={};self.formScroll=scroll
         self.project.setAccessibleName('项目')
         self.project.setCurrentText(parent.proj or (parent.cur or {}).get('task',{}).get('project',''))
-        if parent.owner:self.to.setCurrentText(ACTOR[parent.owner])
+        if parent.owner in m.ENDS:self.to.setCurrentIndex(m.ENDS.index(parent.owner))
+        elif choices:self.to.setCurrentIndex(choices[0])
         self.kind=combo(self.types)
         self.scope=txt('',13,400,MUTED,True)
         self.scope.setStyleSheet('color:#443f91;background:#f2f2fd;padding:10px;border-radius:7px;')
@@ -920,6 +926,9 @@ class Dispatch(Window):
         self.send.setEnabled(bool(proj));self.note.setText('')
         self.send.setText('  派发给接收端' if k=='text' and not self.auto.isChecked() else '  确认派发')
         self.send.setAccessibleName(self.send.text().strip())
+        if not peers.available(end,self.clients):
+            self.scope.setText('该身份已停用，请在连接管理中启用，或选择其他身份。')
+            self.send.setEnabled(False);return
         if not proj:
             self.scope.setText('请先选择项目。');return
         if k=='text':

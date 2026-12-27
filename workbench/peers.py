@@ -55,6 +55,11 @@ def register(c, key, label, state="active", kind="manual", profile="", program="
     if not label.strip() or len(label) > 28 or not label.isprintable():
         raise ValueError("请输入 1–28 字的名称")
     old = registry(c)
+    labels = {"codex":"Codex", "hermes":"Hermes", "dsh":"DSH", "user":"我"}
+    labels.update({k:k for k in mailboxes() if k not in labels})
+    labels.update({k:v["label"] for k,v in old.items()})
+    if any(k != key and title.casefold() == label.strip().casefold() for k,title in labels.items()):
+        raise ValueError("显示名称与其他身份重复，请换一个名称")
     if (key in BUILTINS and kind != "manual") or (key in old and old[key]["kind"] != kind):
         raise ValueError("已有身份的客户端类型不能修改")
     if state != "active" and c.execute("""SELECT 1 FROM tasks WHERE (owner=? OR sender=?)
@@ -62,6 +67,8 @@ def register(c, key, label, state="active", kind="manual", profile="", program="
         raise ValueError("仍有在途任务，请先转交或结项")
     c.execute("""CREATE TABLE IF NOT EXISTS clients(id TEXT PRIMARY KEY,label TEXT,state TEXT,
                 kind TEXT,profile TEXT,program TEXT)""")
+    if state != "active" and c.execute("SELECT 1 FROM sqlite_master WHERE name='profiles'").fetchone():
+        c.execute("UPDATE profiles SET enabled=0 WHERE peer=?", (key,))
     c.execute("INSERT OR REPLACE INTO clients VALUES(?,?,?,?,?,?)",
               (key, label.strip(), state, kind, profile, program))
 

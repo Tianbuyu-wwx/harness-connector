@@ -75,6 +75,9 @@ class Executors(unittest.TestCase):
             self.assertEqual(ex.resolve(c, 1, "lab"), self.p)
             ex.save(c, "lab", "other", self.url, enabled=True)
             self.assertRaises(ValueError, ex.resolve, c, 1, "lab")
+            peers.register(c, "lab", "Local", "disabled")
+            peers.register(c, "lab", "Local")
+            self.assertFalse(ex.profile(c, "lab")["enabled"])
         self.assertRaises(ValueError, ex.validate, "mock", self.url.replace("127.0.0.1", "example.org"), "", 2)
         self.assertRaises(ValueError, ex.check, dict(self.p, account="HC_MODEL_UNSET"))
         with patch("http.client.HTTPConnection.request", side_effect=TimeoutError()):

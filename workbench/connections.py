@@ -120,6 +120,38 @@ def splice(raw, key):
     return result, ins
 
 
+def detach(text, token, doc):
+    # A user may have added another service inside the object we originally created.
+    # Remove only our exact member, and prove that every remaining value is unchanged.
+    part = json.dumps({wc.SERVER:servers(doc)[wc.SERVER]}, ensure_ascii=False)[1:-1]
+    if part not in token or text.count(part)!=1:
+        raise ValueError("托管区有编辑，请先手动确认")
+    if text.count(token)==1:
+        candidate=text.replace(token,"",1)
+        try:
+            remaining=decode(candidate)[1] if candidate.strip() else {}
+            wanted=json.loads(json.dumps(doc))
+            del servers(wanted)[wc.SERVER]
+            if not wanted["mcp"] and "mcp" not in remaining:
+                del wanted["mcp"]
+            if remaining==wanted:
+                return candidate
+        except ValueError:
+            pass
+    start=text.index(part)
+    end=start+len(part)
+    before,after=text[:start],text[end:]
+    if after.lstrip().startswith(","):
+        after=after.replace(",","",1)
+    elif before.rstrip().endswith(","):
+        i=before.rindex(",")
+        before=before[:i]+before[i+1:]
+    del servers(doc)[wc.SERVER]
+    if decode(before+after)[1]!=doc:
+        raise ValueError("原配置冲突，请手动核对")
+    return before+after
+
+
 def change(key, file, remove=False, state=HOME/"registration"):
     key = peers.identity(key)
     if not file.is_absolute() or file.suffix.lower() not in (".json", ".jsonc"):
@@ -134,11 +166,11 @@ def change(key, file, remove=False, state=HOME/"registration"):
         row = json.loads(rec)
         token = row["token"]
         doc = decode(text)[1]
-        if Path(row["path"]) != file or text.count(token) != 1 or servers(doc).get(wc.SERVER) != row["entry"]:
+        if Path(row["path"]) != file or servers(doc).get(wc.SERVER) != row["entry"]:
             raise ValueError("托管区或路径已改变，保留原文件，请手动核对")
         if not remove and row["entry"] == entry(key):
             return "配置已匹配"
-        base = text.replace(token, "", 1)
+        base = detach(text, token, doc)
         check = decode(base)[1] if base.strip() else {}
         if wc.SERVER in servers(check):
             raise ValueError("原配置冲突")

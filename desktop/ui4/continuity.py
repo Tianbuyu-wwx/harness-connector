@@ -161,8 +161,13 @@ def inspect_result(board):
 def handoff(board):
     item=board.cur
     t=item['task']
+    import peers
+    with m.connect(board.path) as c:rows=peers.registry(c)
+    dest=[x for x in m.ENDS if x!=t['owner'] and peers.available(x,rows)]
+    if not dest:
+        board.notice("没有其他已启用身份，请先打开连接管理")
+        return
     w=Form(board,'转交任务',566)
-    dest=[x for x in m.ENDS if x!=t['owner']]
     target=agent_choice(dest)
     w.field('接收端',target)
     note=text_area(t['note'],height=56)

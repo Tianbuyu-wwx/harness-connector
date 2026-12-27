@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.0-rc.2
+
+- 第二个候选版修复单端默认选择、停用端转交、重名身份与撤销接入后保留新增服务。补充四端连续接力和完整回归。
+- The second candidate excludes disabled targets and rejects ambiguous labels. Disabling an identity also turns its custom executor off. Removing a managed OpenCode entry preserves services added later. The manual four-way scenario includes stale receipts and revised output.
+
 ## 1.0.0-rc.1
 
 - 首个候选版冻结任务状态、回执轮次、接口兼容范围与安装恢复流程。修复停用端仍可查询等待结果的问题。

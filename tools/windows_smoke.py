@@ -47,11 +47,13 @@ def check_window():
                     and win32gui.GetWindowText(hwnd) == "三端工作台"):
                 windows.append(hwnd)
             return True
-        deadline = time.monotonic() + 25
+        started = time.monotonic()
+        deadline = started + 25
         while app.poll() is None and not windows and time.monotonic() < deadline:
             win32gui.EnumWindows(find, None)
             time.sleep(.25)
         assert windows, "No desktop window"
+        print("Native window detection seconds (250 ms poll)", round(time.monotonic()-started,3))
         assert any(Path(m.path).name.lower() == "qwindows.dll" and Path(m.path).is_relative_to(APP)
                    for m in psutil.Process(app.pid).memory_maps())
         win32gui.PostMessage(windows[0], win32con.WM_CLOSE, 0, 0)
