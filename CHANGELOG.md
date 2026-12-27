@@ -1,5 +1,10 @@
 # Changes
 
+## 1.2.0
+
+- 首页支持本地规则选路、列表对比、打开最近成果、接续任务与运行已批准的本机检查。
+- Choose a local shortcut or a manual recipient. Compare two lists, inspect accepted artifacts and run a previously approved offline check. No inference is used for routing.
+
 ## 1.1.0
 
 - 启动直达输入框，支持本机编号去重、恢复草稿和单步手动派单。

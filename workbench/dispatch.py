@@ -168,7 +168,7 @@ def wait(m,path,a,progress=None,actor="user"):
                         result=(d or {}).get('result') or (t['note'] if t['state']=='done' else ''),evidence=t['evidence'],delivery=(d or {}).get('status'))
         if not s['online']:wake(m,path)
         time.sleep(min(1.4,max(.05,deadline-time.monotonic())))
-def invoke(m,actor,name,a,path):
+def invoke(m,actor,name,a,path,guard=None):
     if name=='task_wait':return wait(m,path,a,actor=actor)
     if name=='task_create':
         with m.connect(path,True) as c:
@@ -179,6 +179,7 @@ def invoke(m,actor,name,a,path):
     peers.check_delivery(m,path,actor,name,a)
     with m.connect(path,not m.TOOLS[name]['annotations']['readOnlyHint']) as c:
         peers.check_active(c,actor,a)
+        if guard:guard(c)
         out=call_locked(m,c,actor,name,a)
     if (out.get('delivery') or {}).get('status')=='waiting':wake(m,path)
     return out

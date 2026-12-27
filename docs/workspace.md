@@ -87,3 +87,11 @@ First stable release for a single trusted Windows x64 account. Use the offline s
 在首页输入要求后按 Ctrl+Enter，Enter 换行。普通文字任务只加入手动队列，完整表单、模板与历史在「更多」。草稿存于本机工作台目录，项目切换移除附件。粘贴两列编号、两批用空行隔开的文本，或添加最多两份 UTF-8 TXT、TSV 或 CSV。选择「本机去重」，查看重复位置并复制或另存。每份最多 1 MiB、两万行。CSV 和 TSV 只有一个已识别的编号标题时跳过标题，否则多列时先选列。大小写与前导零保留，首尾空白忽略。
 
 Start in the composer. Paste two tab-separated lists or drop local UTF-8 text files, review duplicate rows and save a separate copy. Manual handoffs stay queued until accepted.
+
+## 1.2.0
+
+首页支持本地规则选路、列表对比、打开最近成果、接续任务与运行已批准的本机检查。
+
+选择自动或省钱优先。第一行写「对比」或「去重」，下面粘贴两列编号。输入「继续上次」「打开最近成果」「运行检查」试用本机动作。成果展示校验结果，普通文本预览前 16 KiB，不执行文件。运行检查只接受本项目唯一获准的固定命令，多个命令请用完整表单。普通文字按近期发现和未结工作建议手动接收端，写「交给 Hermes」可指定。切换至手动派单可固定接收端。首页不调用模型，完整表单的自动模型任务可能产生费用。
+
+Choose a local shortcut or a manual recipient. Compare two lists, inspect accepted artifacts and run a previously approved offline check. No inference is used for routing.

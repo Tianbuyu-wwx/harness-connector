@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import (QApplication, QComboBox, QFileDialog, QFrame, QLabe
     QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QInputDialog)
 import center as m
 import lists
+import intent
 import peers
 from desk_ui import ACCENT, MUTED, GREEN, INK, PAPER, LINE, box, add, button, txt, glyph, font, line
 from view import ACTOR, compact, clip
@@ -92,9 +93,12 @@ class Start(QWidget):
         self.mode.setAccessibleName("处理方式")
         self.mode.setMinimumWidth(109)
         self.mode.setMaximumWidth(150)
+        self.mode.addItem("自动选择", "smart")
+        self.mode.addItem("省钱优先", "saving")
         self.mode.addItem("本机去重", "unique")
+        self.mode.addItem("本机对比", "compare")
         self.mode.addItem("手动派单", "manual")
-        self.mode.setCurrentIndex(1)
+        self.mode.setCurrentIndex(0)
         self.peer = Choice()
         self.peer.setAccessibleName("接收端")
         self.peer.setMaximumWidth(138)
@@ -115,24 +119,28 @@ class Start(QWidget):
         self.issue = txt("", 13, 500, "#b74130", True)
         self.issue.hide()
         self.summary = txt("", 16, 600, GREEN, True)
+        self.copy_btn = button("复制清单", "copy", self.copy)
+        self.save_btn = button("另存为", "file-text", self.save)
         self.detail = QPlainTextEdit()
         self.detail.setReadOnly(True)
         self.detail.setStyleSheet("border:none;background:#f7f8fc;padding:6px")
         self.detail.setFixedHeight(165)
         self.results = add(box("v", 16, 9, PAPER, 12, LINE), self.summary, self.detail,
-            add(box("h", 0, 8), button("复制清单", "copy", self.copy),
-                button("另存为", "file-text", self.save), None, button("收起", None, self.hide_output, "ghost")))
+            add(box("h", 0, 8), self.copy_btn, self.save_btn, None, button("收起", None, self.hide_output, "ghost")))
         self.results.hide()
         self.items = box("v", 0, 9)
         add(body, add(box("h", 0, 8), self.heading, None, self.project), self.frame, self.tip,
             self.issue, self.results, self.items)
         self.body = body
         self.drafts = {}
+        self.preferences = {}
         self.load()
         self.active = self.project.currentData()
         original = self.nonce
         self.editor.textChanged.connect(self.edited)
         self.mode.currentIndexChanged.connect(self.changed)
+        self.mode.activated.connect(self.remember)
+        self.peer.activated.connect(self.remember)
         self.project.currentIndexChanged.connect(self.switch)
         self.peer.currentIndexChanged.connect(self.changed)
         self.changed()
@@ -161,6 +169,7 @@ class Start(QWidget):
             return
         try:
             d = json.loads(self.draft.read_text("utf8"))
+            self.preferences = d.get("preferences", {})
             self.drafts = d.get("drafts", {})
             self.last = str(d.get("last", ""))
             self.project.setCurrentIndex(self.project.findData(d["project"]))
@@ -176,7 +185,7 @@ class Start(QWidget):
     def persist(self):
         self.flush.stop()
         d = dict(project=self.project.currentData(), peer=self.peer.currentData(), mode=self.mode.currentData(),
-                 last=self.last, drafts=self.drafts, text=self.editor.toPlainText(), nonce=self.nonce, had_files=bool(self.files))
+                 last=self.last, preferences=self.preferences, drafts=self.drafts, text=self.editor.toPlainText(), nonce=self.nonce, had_files=bool(self.files))
         data = json.dumps(d, ensure_ascii=False).encode()
         f = QSaveFile(str(self.draft))
         if not f.open(QIODevice.WriteOnly) or f.write(data) != len(data) or not f.commit():
@@ -203,14 +212,23 @@ class Start(QWidget):
         d.project.setCurrentText(self.project.currentData() or "")
         if self.peer.currentData() in m.ENDS:
             d.to.setCurrentIndex(m.ENDS.index(self.peer.currentData()))
-        if not self.files and self.mode.currentData()=="manual":
+        if not self.files and self.mode.currentData() in ("smart","manual","saving"):
             d.goal.setPlainText(self.editor.toPlainText())
+
+    def remember(self):
+        if self.active and self.mode.currentData() in ("smart","manual","saving"):
+            self.preferences[self.active] = [self.mode.currentData(), self.peer.currentData() if self.mode.currentData()=="manual" else ""]
+            self.changed()
 
     def switch(self):
         if self.active:
+            self.remember()
             self.drafts[self.active] = self.editor.toPlainText()
         self.active = self.project.currentData()
         self.clear_files()
+        mode, peer = self.preferences.get(self.active, ["smart",""])
+        self.mode.setCurrentIndex(self.mode.findData(mode))
+        self.peer.setCurrentIndex(self.peer.findData(peer) if peer else 0)
         self.editor.setPlainText(self.drafts.pop(self.active, ""))
         self.changed()
 
@@ -220,11 +238,13 @@ class Start(QWidget):
 
     def hide_output(self):
         self.results.hide()
+        self.copy_btn.setText("  复制清单")
+        self.save_btn.show()
         self.output = ""
 
     def edited(self):
         s = self.editor.toPlainText()
-        if not self.files and "\t" in s and "\n" in s:
+        if not self.files and self.mode.currentData()=="manual" and "\t" in s and "\n" in s:
             self.mode.setCurrentIndex(self.mode.findData("unique"))
         self.changed()
 
@@ -233,17 +253,55 @@ class Start(QWidget):
         self.hide_output()
         self.nonce = uuid.uuid4().hex
         self.flush.start(380)
-        local = self.mode.currentData() == "unique"
         self.files_row.setVisible(bool(self.files))
-        self.peer.setVisible(not local)
-        self.mode.setEnabled(not self.files)
-        target = self.peer.currentText()
-        self.go.setText("  开始去重" if local else ("  发到 " + target[:10] + " 待接单" if target else "  请选择接收端"))
-        self.go.setAccessibleName(self.go.text().strip())
-        self.go.setEnabled(bool(self.files or self.editor.toPlainText().strip()) and
-                           (local or bool(self.peer.currentData() and self.project.currentData())))
-        self.tip.setText("只在本机核对编号，保留原顺序。两列用 Tab 或空行分开。" if local else
-                         "等待接收端人工接手，不启动模型。按 Ctrl+Enter 提交。")
+        self.peer.setVisible(self.mode.currentData()=="manual" and not self.files)
+        self.plan = None
+        active = bool(self.files or self.editor.toPlainText().strip())
+        label = "开始处理"
+        tip = "本机识别去重、对比、继续上次、打开最近成果和运行检查。Ctrl+Enter 提交。"
+        if active:
+            try:
+                self.plan = self.resolve()
+                action, key, why, _ = self.plan
+                if action=="manual":
+                    label = "发到 " + ACTOR[key][:10] + " 待接单"
+                    tip = "手动接手，不启动模型。"+why
+                    if self.mode.currentData()=="saving":
+                        tip = "省钱优先 · 已禁止自动模型调用，手动接手后请另核对费用。"
+                elif action=="run":
+                    label = "运行本机检查"
+                    tip = "断网副本 · "+ACTOR[key]+" · "+why[2]+"，仅执行已批准命令。"
+                elif action in ("unique","compare"):
+                    label = "开始去重" if action=="unique" else "对比两批"
+                    tip = "本机处理，不发送内容。两批编号用 Tab 或空行分开。"
+                elif action=="artifact":
+                    label,tip="查看成果","在本机重新核对文件摘要，不执行文件。"
+                else:
+                    label,tip="继续上次","只打开原任务，不重新执行。"
+            except (ValueError, OSError, m.Fault, sqlite3.Error) as exc:
+                tip = str(exc)
+                label = "请核对"
+        self.go.setText("  "+label)
+        self.go.setAccessibleName(label)
+        self.go.setEnabled(bool(self.plan))
+        if self.plan and self.plan[0]=="manual" and self.mode.currentData()!="manual":
+            self.go.setToolTip("仅手动派单，可改选「手动派单」指定其他端。")
+        self.tip.setText(tip)
+
+    def resolve(self):
+        mode=self.mode.currentData()
+        if not mode:
+            raise ValueError("请选择处理方式")
+        if self.files and mode not in ("unique","compare"):
+            raise ValueError("请选本机去重或对比，文件不会上传")
+        project=self.project.currentData()
+        with m.connect(self.board.path) as c:
+            if project:
+                m.good(not m.project(c,project)["archived"], "项目已归档")
+            elif mode not in ("unique","compare"):
+                raise ValueError("请选择有效项目")
+            return intent.route(m,c,project,self.editor.toPlainText(),mode,self.peer.currentData(),
+                                self.preferences.get(project,["",""])[1])
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -282,7 +340,8 @@ class Start(QWidget):
             self.file_label.setToolTip("\n".join(str(r[0]) for r in data))
             self.editor.setReadOnly(True)
             self.editor.setPlaceholderText("已选择本机列表，点击下方按钮查看结果")
-            self.mode.setCurrentIndex(self.mode.findData("unique"))
+            if self.mode.currentData()!="compare":
+                self.mode.setCurrentIndex(self.mode.findData("unique"))
             self.changed()
         except (OSError, ValueError) as exc:
             self.error(str(exc))
@@ -293,9 +352,8 @@ class Start(QWidget):
         self.editor.setPlaceholderText("写下你要做的事，或粘贴两列编号在本机去重")
         self.changed()
 
-    def batches(self):
+    def batches(self, text):
         if not self.files:
-            text = self.editor.toPlainText()
             if "\t" in text:
                 rows = lists.table(text)
                 if len(rows[0][1]) != 2:
@@ -326,7 +384,7 @@ class Start(QWidget):
 
     def copy(self):
         QApplication.clipboard().setText(self.output)
-        self.board.notice("已复制清单")
+        self.board.notice("已复制")
 
     def save(self):
         name, _ = QFileDialog.getSaveFileName(self, "另存清单", "去重清单.txt", "纯文本 (*.txt)")
@@ -346,31 +404,75 @@ class Start(QWidget):
         self.busy = True
         try:
             self.issue.hide()
-            if self.mode.currentData()=="unique":
-                batches = self.batches()
+            self.hide_output()
+            current = self.resolve()
+            if current != self.plan:
+                self.changed()
+                raise ValueError("可用端或任务条件已变化，请核对后再提交")
+            action, owner, why, data = current
+            if action in ("unique","compare"):
+                batches = self.batches(data)
                 if not batches:
                     return
                 seen = lists.combine(batches)
-                title, report = lists.report(seen)
+                title, report = lists.compare(batches) if action=="compare" else lists.report(seen)
                 self.summary.setText(title)
                 self.detail.setPlainText(report)
-                self.output = "\n".join(seen)
+                self.output = report if action=="compare" else "\n".join(seen)
                 self.results.show()
                 self.scroll.ensureWidgetVisible(self.results)
                 return
             key = self.project.currentData()
+            if action == "resume":
+                rows = self.board.watch.execute("""SELECT id,title FROM tasks WHERE project=? AND state!='cancelled'
+                    ORDER BY id=? DESC, updated DESC, rowid DESC LIMIT 21""",(key,self.last)).fetchall()
+                if not rows:
+                    raise ValueError("本项目暂无任务，请先创建任务")
+                target = rows[0][0]
+                if len(rows)>1 and target!=self.last:
+                    options = [f"{r[1]}  ·  {r[0]}" for r in rows]
+                    name,ok = QInputDialog.getItem(self,"继续工作","选择最近任务",options,0,False)
+                    if not ok:return
+                    target = rows[options.index(name)][0]
+                self.editor.clear()
+                self.open_task(target)
+                return
+            if action == "artifact":
+                with m.connect(self.board.path) as c:
+                    row = intent.latest(m,c,key)
+                self.summary.setText("已核对 · "+Path(row["path"]).name)
+                self.output = row["path"]
+                self.copy_btn.setText("  复制路径")
+                self.save_btn.hide()
+                path = Path(row["path"])
+                content = ""
+                if path.is_file() and path.suffix.lower() in (".txt",".md",".csv",".py",".json"):
+                    from artifacts import examine
+                    with path.open("rb") as f:
+                        content = f.read(16384).decode("utf-8-sig","replace")
+                    if examine(path)[0]!=row["digest"]:
+                        raise ValueError("文件已改变，请重新核对")
+                self.detail.setPlainText(row["path"]+"\n"+row["note"]+"\nSHA-256  "+row["digest"]+"\n"+content)
+                self.results.show()
+                return
             goal = self.editor.toPlainText().strip()
             project = self.board.api("project_get", project=key)
             if len(goal)>2400 or project.get("archived"):
                 raise ValueError("请确认项目可用，并将要求控制在 2400 字以内")
             if not self.persist():
                 return
-            result = self.board.api("task_create", to=self.peer.currentData(), mode="manual", goal=goal,
+            if action=="run":
+                import relocate
+                if relocate.missing(self.board.path,key):
+                    raise ValueError("文件已变化，请先核对项目权限")
+                result = intent.run(m,self.board.path,key,project["rev"],owner,why,self.nonce)
+            else:
+                result = self.board.api("task_create", to=owner, mode="manual", goal=goal,
                                     project=key, rev=project["rev"], title=goal.splitlines()[0][:40],
                                     criteria="返回具体结果、核验依据和未验证项。", request_id=self.nonce)
             self.editor.clear()
             self.open_task(result["task"]["id"])
-            self.board.notice("等待手动接单，未启动模型")
+            self.board.notice("请查看本机检查状态" if action=="run" else "等待手动接单，未启动模型")
         except (OSError, ValueError, sqlite3.Error, m.Fault) as exc:
             self.error(str(exc))
         finally:

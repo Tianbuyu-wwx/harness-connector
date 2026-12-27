@@ -95,6 +95,6 @@ def recommend(m, c, project, kind="text", auto=False, private=False, preferred="
             why = "本机命令" if local else ("已声明免费" if free else
                    ("实际费用未知，派发前另做预检" if auto or kind!="text" else "近期工具发现，当前会话待核对"))
             result.append(((not free,busy.get(k,0),k!=preferred,k),k,why+f" · 未结 {busy.get(k,0)}"))
-        except ValueError as exc:
+        except (ValueError,m.Fault) as exc:
             excluded.append(k+" · "+str(exc))
     return [(k,why) for _,k,why in sorted(result)], excluded

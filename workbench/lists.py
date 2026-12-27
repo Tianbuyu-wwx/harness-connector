@@ -76,3 +76,18 @@ def report(seen):
     lines = ["重复编号与来源行"] if repeated else ["没有重复编号"]
     lines.extend(v + "    " + "、".join(seen[v]) for v in repeated)
     return title, "\n".join([*lines, "", "去重清单", *seen])
+
+
+def compare(batches):
+    if len(batches)!=2:
+        raise ValueError("对比需要两批编号，请粘贴两列或添加两个文件")
+    a,b=({v for _,v in batch} for batch in batches)
+    groups = [("仅 A",a-b),("仅 B",b-a),("两批都有",a&b)]
+    seen = combine(batches)
+    title = "  ·  ".join(f"{name} {len(group)}" for name,group in groups)
+    lines=[]
+    for name, group in groups:
+        lines.append(name)
+        lines.extend(value+"    "+"、".join(refs) for value,refs in seen.items() if value in group)
+        lines.append("")
+    return title,"\n".join(lines)

@@ -188,6 +188,12 @@ def check():
     quick.editor.setPlainText("P01\tP03\nP02\tP04\nP03\tP05")
     quick.go.click()
     assert quick.output == "P01\nP02\nP03\nP04\nP05"
+    quick.mode.setCurrentIndex(quick.mode.findData("smart"))
+    quick.editor.setPlainText("对比\nA1\tA2\nA2\tA3")
+    quick.go.click()
+    assert "仅 A 1" in quick.summary.text() and "两批都有 1" in quick.summary.text()
+    quick.editor.setPlainText("交给 Hermes 检查")
+    assert quick.plan[:2] == ("manual", "hermes")
     quick.editor.clear()
     board.task_board()
     print("Quick page local lists passed without a model")
