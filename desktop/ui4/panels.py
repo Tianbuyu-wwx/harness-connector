@@ -746,7 +746,9 @@ class Dispatch(Window):
         self.owner=parent;self.projects=dict(parent.projects);self.uid=uuid.uuid4().hex
         self.locate=button('定位文件','route',self.open_move,'tint',h=32);self.locate.hide()
         self.compareBtn=button('版本对比','layers-3',self.compare_versions,'ghost',h=32)
-        self.flow.addWidget(add(box('h',(24,18,24,15),10),glyph('send',ACCENT,20),txt('新建任务',20,700),None,self.locate,self.compareBtn,button('管理权限','shield-check',self.permit,'ghost')))
+        import budget_ui
+        self.budgetBtn=button('建议与预算','sliders-horizontal',lambda:budget_ui.options(self),'ghost')
+        self.flow.addWidget(add(box('h',(24,18,24,15),10),glyph('send',ACCENT,20),txt('新建任务',20,700),None,self.budgetBtn,self.locate,self.compareBtn,button('管理权限','shield-check',self.permit,'ghost')))
         self.flow.addWidget(line())
         body=box('v',(24,14,24,14),9,PAPER)
         scroll=QScrollArea();scroll.setFrameShape(QFrame.NoFrame);scroll.setWidgetResizable(True);scroll.setWidget(body);scroll.setStyleSheet('QScrollArea{background:white;}')

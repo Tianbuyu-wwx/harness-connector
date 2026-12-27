@@ -4,7 +4,7 @@
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.11.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.12.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **把 Codex、Hermes、DeepSeek Harness（DSH）接到同一张任务板。** 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
@@ -20,7 +20,7 @@
 
 ## 开始
 
-**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.11.0/Harness-Connector-0.11.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.11.0/SHA256SUMS)
+**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.12.0/Harness-Connector-0.12.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.12.0/SHA256SUMS)
 
 1. 在 Windows 10 或 11 双击 EXE，点 **安装并打开**。内置 Python 和桌面依赖，支持离线安装，仅安装到当前用户。安装包尚未签名，请核对下载来源和 SHA-256。
 2. 工作台顶部会显示 Codex、Hermes 和 DSH 的配置结果。重新打开已配置的客户端即可加载 MCP。未检测到客户端也能打开工作台。以后安装客户端，运行开始菜单里的 **Harness Connector → 重新连接**。

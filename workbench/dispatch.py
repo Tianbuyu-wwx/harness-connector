@@ -47,6 +47,8 @@ def queue(m,c,t,a,actor,prior=None):
     n=c.execute('SELECT last_insert_rowid()').fetchone()[0]
     if mode=='auto' and not peers.local_job(a):
         import executors
+        import budget
+        budget.check(c,t['project'],t['owner'])
         executors.bind(c,n,t['owner'],actor,a.get('job'))
     review.snapshot(m,c,t,n,{**a,'mode':mode})
     if set(a).intersection(ops.KEYS):

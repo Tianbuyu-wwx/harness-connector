@@ -67,7 +67,12 @@ def claim(end):
             inputs['criteria']=journal.requirements(m,c,t,sc)
         if t['state']=='handoff':
             inputs['handoff']={k:t[k] for k in ('note','evidence','next_step')}
-        c.execute("UPDATE deliveries SET status='running',started=? WHERE n=?",(m.now(),d['n']))
+        import budget
+        try:
+            budget.start(c,t['project'],end,d['n'],m.now(),local)
+        except ValueError as exc:
+            stop(c,d,str(exc))
+            return
         write_event(c,t,'accept','已自动接单，正在核对任务与项目卡。',max(t['pct'],5),'准备后台执行')
         return d,inputs
 def active(c,d):

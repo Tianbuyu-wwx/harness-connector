@@ -1,5 +1,10 @@
 # Changes
 
+## 0.12.0
+
+- 新建任务可查看分配依据和替代选项，设置项目及执行器每日上限和零费用限制。
+- Recommendations are optional. Set independent daily caps for a project and executor. The worker checks capacity in its claim transaction. Unknown charges stop strict mode. A local start count is not a provider invoice.
+
 ## 0.11.0
 
 - 新增工作台首页、离线首单、三种模板和独立的本机历史归档。修复长草稿退出确认在离屏模式下崩溃的问题。

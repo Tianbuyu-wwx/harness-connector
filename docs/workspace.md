@@ -23,3 +23,11 @@ Use an explicitly confirmed, free loopback Chat Completions service with a separ
 首页可继续上次项目，或在收件箱直接创建工作。离线体验在共享库中生成一条明确标记的示例任务，核对 6 条中重复的 P03 后自行验收。使用左上菜单查看版本对比、权限和设置。历史浏览按来源分页，选择个人或旧版条目后预览归档字段。副本带原编号，重复归档同一版本不会新增记录。原库保持只读，归档不进入共享检索。
 
 The start screen includes an offline review exercise, three editable templates, and a local history browser. Selected history fields can be archived without entering the shared index or enabling execution.
+
+## 0.12.0
+
+新建任务可查看分配依据和替代选项，设置项目及执行器每日上限和零费用限制。
+
+新建任务中打开「建议与预算」。手动候选依据最近的工具发现，工程候选需匹配授权、文件和命令。按本机执行、繁忙程度和当前选择排序，只有主动选用才会改变接收端。每次只保存当前项目及当前执行器的限制，改派后请复核。上限填 0 禁止自动模型执行。严格模式不允许费用未知的自动调用。免费本机服务依赖用户核实，不提供服务商账单保证。取消、中断也占用已启动次数。未做真人效率对比，推荐默认不会替你派单。
+
+Recommendations are optional. Set independent daily caps for a project and executor. The worker checks capacity in its claim transaction. Unknown charges stop strict mode. A local start count is not a provider invoice.

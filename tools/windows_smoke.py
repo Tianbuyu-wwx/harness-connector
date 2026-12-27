@@ -155,6 +155,11 @@ def check():
     with patch("executors.request", return_value=answer) as mocked:
         assert adapter.execute("localtest", dict(__executor=cfg, __request=-1))["answer"] == "5"
         mocked.assert_called_once()
+    import budget
+    with center.connect(write=True) as c:
+        budget.set_limit(c,"project","inbox",0,True)
+        assert not budget.recommend(center,c,"inbox",auto=True)[0]
+        assert budget.meter(c,"project","inbox")== (0,0,1)
     from PyQt5.QtWidgets import QApplication, QLabel
     from PyQt5.QtTest import QTest
     import view
