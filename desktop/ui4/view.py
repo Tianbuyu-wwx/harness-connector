@@ -19,6 +19,7 @@ ACTOR={'user':'我','codex':'Codex','hermes':'Hermes','dsh':'DSH'}
 STATES={'queued':'待接单','running':'进行中','handoff':'待接手','blocked':'需处理','done':'已返回','cancelled':'已取消'}
 ACTIONS={'approve':'已验收','return':'退回补充','correct':'更正审核','retry':'重试','create':'派发','accept':'接单','block':'受阻','cancel':'取消','transfer':'转交','finish':'完成','progress':'进度更新'}
 ACTOR.update({k:k for k in ENDS if k not in ACTOR})
+ACTOR.update({k:v['label'] for k,v in peers.CLIENTS.items()})
 AGENTS={**{n:(n,'#48536b',PAPER) for n in ENDS},'user':('send',ACCENT,TINT)}
 STATUS={'running':('activity','#3465cc','#eaf2ff'),'done':('circle-check',GREEN,'#e4f7ee'),'blocked':('circle-alert','#c14e2e','#ffede8'),
         'handoff':('arrow-right','#996018','#fff3de'),'cancelled':('circle-x',MUTED,'#f2f3f6'),'queued':('clock-3',ACCENT,TINT)}
@@ -250,7 +251,7 @@ class Board(QWidget):
         self.autobar=add(box('h',0,7),self.pulse,self.power)
         self.pausebtn=button('暂停接单','circle-pause',self.pause,'ghost')
         self.configbtn=button('设置','settings-2',self.settings,'ghost','运行设置')
-        self.devicebtn=button('我的电脑','cpu',self.device,'ghost','检测硬件、系统、软件和三端状态')
+        self.devicebtn=button('连接管理','cpu',self.connections,'ghost','客户端、配置与连接检测')
         self.createbtn=button('新建任务','plus',self.create,'primary',h=38)
         self.versionsBtn=button('版本对比','layers-3',self.show_versions,'ghost','比较副本、合并改动并解决冲突',34)
         self.header=add(box('h',(21,0,23,0),12),self.navbutton,self.brand,8,self.autobar,None,self.versionsBtn,self.pausebtn,self.devicebtn,self.configbtn,2,self.createbtn)
@@ -298,7 +299,10 @@ class Board(QWidget):
             self.views[k]=Nav(n,sy,lambda k=k:self.change('state',k))
             add(self.side,self.views[k])
         add(self.side,12,line(),12,section('执行端'))
-        for k in ENDS:
+        visible=[k for k in ENDS if peers.available(k,peers.CLIENTS)]
+        if len(visible)>4:
+            add(self.side,button('全部执行端…','panel-left',self.menu_nav,'ghost'))
+        for k in visible[:3 if len(visible)>4 else 4]:
             sy,col,_=AGENTS[k]
             self.agents[k]=Nav(ACTOR[k],sy,lambda k=k:self.change('owner',k),col)
             add(self.side,self.agents[k])
@@ -413,7 +417,7 @@ class Board(QWidget):
         self.side.setVisible(w>=1070);self.sideLine.setVisible(w>=1070)
         self.layout_title()
         self.side.setFixedWidth(204 if w>=1210 else 180)
-        self.navbutton.setVisible(w<1070);self.autobar.setVisible(w>=1000);self.pausebtn.setVisible(w>=945);self.devicebtn.setVisible(w>=840);self.configbtn.setVisible(w>=625)
+        self.navbutton.setVisible(True);self.autobar.setVisible(w>=1000);self.pausebtn.setVisible(w>=945);self.devicebtn.setVisible(w>=840);self.configbtn.setVisible(w>=625)
         self.limit.setVisible(h>=742+max(0,len(ENDS)-3)*44);self.routebox.setVisible(h>=654);self.compactActor.setVisible(h<654)
         self.back.setVisible(self.small);self.saveinfo.setVisible(w>=1180)
         self.middle.setMinimumWidth(280)
@@ -939,10 +943,13 @@ class Board(QWidget):
             a.triggered.connect(lambda _,f=fn:f())
         pop.exec_(button.mapToGlobal(QPoint(0,button.height())))
         pop.deleteLater()
+    def connections(self):
+        from connections_ui import Manager
+        Manager(self).exec_()
     def menu_nav(self):
         rows=[(b.name,lambda k=k:self.change('state',k),self.state==k) for k,b in self.views.items()]
         rows+=[None]+[(ACTOR[k],lambda k=k:self.change('owner',k),self.owner==k) for k in ENDS]
-        rows+=[None,('项目概览',self.overview,None),('项目工作台',self.studio,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
+        rows+=[None,('项目概览',self.overview,None),('项目工作台',self.studio,None),('连接管理',self.connections,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
         self.main_menu(self.navbutton,rows)
     def filters(self):
         from continuity import saved_filters

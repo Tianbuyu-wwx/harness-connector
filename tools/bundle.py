@@ -14,7 +14,8 @@ def build():
     subprocess.run([sys.executable, "-B", str(ROOT / "tools/audit.py")], check=True)
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
-    files = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().rstrip("\0").split("\0")
+    from audit import staged
+    files = dict(staged())
     checks = []
     for name in ("core", "desktop"):
         dest = out / f"harness-connector-{name}-{VERSION}.zip"
@@ -24,7 +25,7 @@ def build():
                     continue
                 if name == "core" and (f.startswith(("desktop/", ".github/")) or f.endswith("desktop.py")):
                     continue
-                raw = subprocess.check_output(["git", "show", ":" + f], cwd=ROOT)
+                raw = files[f]
                 z.writestr(zipfile.ZipInfo(f), raw, compress_type=zipfile.ZIP_DEFLATED)
         checks.append(hashlib.sha256(dest.read_bytes()).hexdigest() + "  " + dest.name)
     (out / "SHA256SUMS").write_text("\n".join(checks) + "\n", "ascii", newline="\n")

@@ -169,6 +169,7 @@ def invoke(m,actor,name,a,path):
                 return dict(**found,delivery=visible(last(c,found['task']['id'])))
     peers.check_delivery(m,path,actor,name,a)
     with m.connect(path,not m.TOOLS[name]['annotations']['readOnlyHint']) as c:
+        peers.check_active(c,actor,a)
         out=call_locked(m,c,actor,name,a)
     if (out.get('delivery') or {}).get('status')=='waiting':wake(m,path)
     return out

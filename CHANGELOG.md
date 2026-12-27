@@ -1,5 +1,10 @@
 # Changes
 
+## 0.9.0
+
+- 连接管理支持多个手动客户端、OpenCode 配置预览与撤销、独立探针和工具发现记录。
+- Register multiple manual identities under Connection management. OpenCode CLI 2.1.0 was checked for native MCP discovery. Model calls and chat sessions are outside this check. Restart hosts and the board after registration.
+
 ## 0.8.0
 
 - Added revisioned project goals, local note acceptance, source checks and a shared resume view. Unconfirmed notes cannot silently become lasting project decisions.

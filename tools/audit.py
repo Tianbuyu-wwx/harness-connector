@@ -37,6 +37,28 @@ def approved(path):
         r"\.github/workflows/ci\.yml)", path)
 
 
+def staged():
+    rows = git("ls-files", "--stage", "-z").decode().rstrip("\0").split("\0")
+    ids = {}
+    for row in rows:
+        info, path = row.split("\t", 1)
+        mode, oid, stage = info.split()
+        if stage != "0" or mode not in ("100644", "100755") or not approved(path):
+            raise SystemExit("Unapproved file, stage or link")
+        ids[path] = oid
+    import io
+    batch = subprocess.check_output(["git", "cat-file", "--batch"], cwd=root,
+                                    input="".join(i+"\n" for i in ids.values()).encode())
+    data = io.BytesIO(batch)
+    for path, oid in ids.items():
+        key, kind, size = data.readline().decode().split()
+        if key != oid or kind != "blob":
+            raise SystemExit("Invalid index entry")
+        yield path, data.read(int(size))
+        if data.read(1) != b"\n":
+            raise SystemExit("Invalid batch")
+
+
 def audit():
     paths = git("ls-files", "-z").decode().strip("\0").split("\0")
     problems = []
@@ -51,11 +73,7 @@ def audit():
         for job in ("verify", "desktop", "release-windows"):
             if not jobs[job]["steps"] or not all(isinstance(s.get("run", ""), str) for s in jobs[job]["steps"]):
                 problems.append("workflow steps invalid")
-    for p in paths:
-        if not approved(p) or git("ls-files", "--stage", "--", p).startswith(b"120"):
-            problems.append("unapproved file or link")
-            continue
-        data = git("show", ":" + p)
+    for p, data in staged():
         if p in SCREENSHOTS:
             if hashlib.sha256(data).hexdigest() != SCREENSHOTS[p]:
                 problems.append("unreviewed screenshot " + p)

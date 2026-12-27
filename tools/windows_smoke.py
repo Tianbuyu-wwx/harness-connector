@@ -116,6 +116,32 @@ def check():
     if os.environ.get("QT_QPA_PLATFORM") == "windows":
         check_window()
     sys.path[:0] = [str(APP / "workbench"), str(APP / "desktop/ui4")]
+    import itertools
+    import connections
+    import center
+    import peers
+    with center.connect(write=True) as c:
+        peers.register(c, "opencode", "OpenCode", kind="opencode")
+    profile = HOME / "oc test/opencode.jsonc"
+    connections.change("opencode", profile)
+    cmd = json.loads(profile.read_text("utf8"))["mcp"]["harness_workbench"]["command"]
+    clients["opencode"] = dict(command=cmd[0], args=cmd[1:])
+    clients["dsh"] = clients["acp"]
+    assert "opencode" in connections.probe("opencode")
+    for a, b in itertools.permutations(("opencode","codex","dsh","hermes"), 2):
+        t = rpc(clients[a], "task_create", dict(project="inbox", rev=1, to=b, mode="manual",
+                title="Index", goal="Deduplicate", criteria="Count"))["task"]
+        for action in ("accept","finish"):
+            t = rpc(clients[b], "task_update", dict(id=t["id"], rev=1, version=t["version"],
+                    action=action, note="Checked", evidence="P03 repeated"))["task"]
+        receipt = rpc(clients[a], "task_wait", dict(id=t["id"], seconds=0))
+        rpc(clients[a], "task_review", dict(id=t["id"], rev=1, version=t["version"], round=receipt["round"],
+            decision="approve", checks="Duplicate confirmed", note="Checked", request_id="matrix-"+t["id"]))
+        assert rpc(clients[b],"task_get",dict(id=t["id"]))["review_state"]=="approved"
+    assert not rpc(clients["opencode"],"worker_status")["started_today"]
+    connections.change("opencode", profile, True)
+    assert not profile.exists()
+    print("12 directed manual round trips, two DSH profiles, zero model jobs", flush=True)
     from PyQt5.QtWidgets import QApplication, QLabel
     from PyQt5.QtTest import QTest
     import view
@@ -128,6 +154,11 @@ def check():
     assert board.isVisible() and board.cur["task"]["id"] == task["id"]
     assert any("DSH ACP" in label.text() for label in board.findChildren(QLabel))
     assert board.grab().save(str(HOME / "window.png"))
+    from connections_ui import Manager
+    manager = Manager(board)
+    manager.pick.setCurrentIndex(manager.pick.findData("opencode"))
+    assert manager.key.text() == "opencode"
+    manager.close()
     board.close()
     app.processEvents()
     print("Installed desktop and first-run banner rendered", VERSION, flush=True)

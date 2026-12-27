@@ -742,6 +742,14 @@ class Dispatch(Window):
             b.setIconSize(QSize(23,23));b.setCheckable(True);self.exclusive.addButton(b,i)
             b.setStyleSheet("QPushButton{color:#28334c;background:#fff;border:1px solid #dce0ec;border-radius:9px;padding:0 5px} QPushButton:hover{background:#f4f4fb} QPushButton:checked{background:#eeedff;color:#4034be;border:1px solid #887ef2;font-weight:600} QPushButton:focus{border:2px solid #7366e1}")
             self.agentButtons.append(b);add(self.dest,(b,1))
+        for i,key in enumerate(m.ENDS):
+            if not peers.available(key,peers.CLIENTS):
+                self.agentButtons[i].setDisabled(True)
+                self.to.model().item(i).setEnabled(False)
+        if len(m.ENDS)>4:
+            for btn in self.agentButtons:btn.hide()
+            add(self.dest,self.to)
+            self.to.show()
         self.lastproject='';self.lastkind='';self.pref={};self.formScroll=scroll
         self.project.setAccessibleName('项目')
         self.project.setCurrentText(parent.proj or (parent.cur or {}).get('task',{}).get('project',''))

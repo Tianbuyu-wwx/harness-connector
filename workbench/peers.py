@@ -17,15 +17,68 @@ def mailboxes():
     if not file.is_file():
         return BUILTINS
     names = [line.strip() for line in file.read_text("utf-8-sig").splitlines() if line.strip()]
-    if len(names) > 2 or len(set(names)) != len(names) or any(
+    if len(set(names)) != len(names) or any(
         not re.fullmatch("[a-z][a-z0-9_-]{0,13}", n) or n in (*BUILTINS, "user", "me", "all")
         for n in names
     ):
-        raise ValueError("Invalid peers.txt. Use up to two different short mailbox names.")
+        raise ValueError("Invalid peers.txt. Use different short mailbox names.")
     return (*BUILTINS, *names)
 
 
-ENDS = mailboxes()
+def identity(key):
+    if not re.fullmatch("[a-z][a-z0-9_-]{0,13}", key) or key in ("user", "me", "all"):
+        raise ValueError("身份应以小写字母开头，限 14 个小写字母、数字、横线或下划线")
+    return key
+
+
+def registry(c):
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='clients'").fetchone():
+        return {}
+    return {r[0]: dict(label=r[1], state=r[2], kind=r[3], profile=r[4], program=r[5])
+            for r in c.execute("SELECT id,label,state,kind,profile,program FROM clients ORDER BY rowid")}
+
+
+def current():
+    import sqlite3
+    from contextlib import closing
+    path = HOME / "workbench/center.sqlite3"
+    if not path.is_file():
+        return {}
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as c:
+        return registry(c)
+
+
+def register(c, key, label, state="active", kind="manual", profile="", program=""):
+    identity(key)
+    if state not in ("active", "disabled", "removed") or kind not in ("manual", "opencode"):
+        raise ValueError("类型或状态无效")
+    if not label.strip() or len(label) > 28 or not label.isprintable():
+        raise ValueError("请输入 1–28 字的名称")
+    old = registry(c)
+    if (key in BUILTINS and kind != "manual") or (key in old and old[key]["kind"] != kind):
+        raise ValueError("已有身份的客户端类型不能修改")
+    if state != "active" and c.execute("""SELECT 1 FROM tasks WHERE (owner=? OR sender=?)
+        AND state NOT IN ('done','cancelled') LIMIT 1""", (key, key)).fetchone():
+        raise ValueError("仍有在途任务，请先转交或结项")
+    c.execute("""CREATE TABLE IF NOT EXISTS clients(id TEXT PRIMARY KEY,label TEXT,state TEXT,
+                kind TEXT,profile TEXT,program TEXT)""")
+    c.execute("INSERT OR REPLACE INTO clients VALUES(?,?,?,?,?,?)",
+              (key, label.strip(), state, kind, profile, program))
+
+
+def available(key, rows):
+    return rows.get(key, {}).get("state", "active") == "active"
+
+
+def check_active(c, actor, a):
+    rows = registry(c)
+    for key in (actor, a.get("to"), a.get("reviewer")):
+        if key and not available(key, rows):
+            raise ValueError("该端已停用，请在连接管理中重新启用或手动改派")
+
+
+CLIENTS = current()
+ENDS = tuple(dict.fromkeys((*mailboxes(), *CLIENTS)))
 
 
 def console():
