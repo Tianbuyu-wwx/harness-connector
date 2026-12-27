@@ -62,6 +62,13 @@ class LocalActions(unittest.TestCase):
         spec=dict(project="lab",root=str(self.root),rights={"hermes":"run"},files={"check.py":"r"},
                   commands={"verify":["check.py"]},image="sha256:"+"1"*64)
         (self.root/"check.py").write_bytes(b"print(1)")
+        # The on-disk grant boundary is Windows-only. Exercise the actual guard on Windows
+        # and use the same sample bytes to test grant rotation on other systems.
+        if sys.platform!="win32":
+            source=self.root/"check.py"
+            reader=patch.object(project_ops,"on_disk",return_value=(source,source.read_bytes()))
+            reader.start()
+            self.addCleanup(reader.stop)
         project_ops.grant(m,spec,self.db)
         action,who,plan,_=self.route("运行检查")
         self.assertEqual((action,who),("run","hermes"))
