@@ -43,6 +43,7 @@ private/
 !/examples/check_batch.py
 !/docs/images/workbench-v050.png
 !/docs/images/workbench-v080.png
+!/docs/images/workbench-v100.png
 !/docs/images/dispatch-v050.png
 !/docs/images/receipt-v050.png
 !/examples/peer_demo.py

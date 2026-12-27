@@ -151,18 +151,21 @@ class Item(QStyledItemDelegate):
         text(w-75,14,50,compact(t['updated']),12,400,MUTED,Qt.AlignRight)
         sym,co,bg=AGENTS[t['owner']]
         icon(sym,co,19).paint(p,QRect(48,45,19,19))
-        text(74,43,61,ACTOR[t['owner']],13,600,co)
+        p.setFont(font(13,600))
+        label=ACTOR[t['owner']]
+        split=74+max(64,min(103,p.fontMetrics().horizontalAdvance(label)+10))
+        text(74,43,split-80,label,13,600,co)
         if t['state']=='running':
-            text(138,43,w-167,'正在执行   '+str(t['pct'])+'%',12,600,ACCENT)
+            text(split,43,w-split-29,'正在执行   '+str(t['pct'])+'%',12,600,ACCENT)
             p.setPen(Qt.NoPen);p.setBrush(QColor('#dedcf6'));p.drawRoundedRect(QRectF(50,70,w-78,3),1.5,1.5)
             p.setBrush(QColor(ACCENT));p.drawRoundedRect(QRectF(50,70,(w-78)*t['pct']/100,3),1.5,1.5)
         elif t.get('resolved'):
-            text(138,43,w-165,'已修复  ·  '+t['project'],12,600,GREEN)
+            text(split,43,w-split-27,'已修复  ·  '+t['project'],12,600,GREEN)
         elif t['state'] in ('queued','handoff','blocked'):
-            text(138,43,w-165,t.get('label',STATES[t['state']])+'  ·  '+t['project'],12,600,color)
+            text(split,43,w-split-27,t.get('label',STATES[t['state']])+'  ·  '+t['project'],12,600,color)
         else:
-            text(151,43,w-174,t.get('label','已返回')+'  ·  '+t['project'],12,600,ACCENT if t.get('priority',6)<6 else MUTED)
-            p.setBrush(QColor('#b1b7c5'));p.setPen(Qt.NoPen);p.drawEllipse(QRect(137,54,3,3))
+            text(split+13,43,w-split-36,t.get('label','已返回')+'  ·  '+t['project'],12,600,ACCENT if t.get('priority',6)<6 else MUTED)
+            p.setBrush(QColor('#b1b7c5'));p.setPen(Qt.NoPen);p.drawEllipse(QRect(split-1,54,3,3))
         if not on:
             p.setPen(QColor('#f0f1f6'));p.drawLine(25,83,w-22,83)
         p.restore()
@@ -243,7 +246,7 @@ class Board(QWidget):
         self.move(rect.center()-self.rect().center())
         root=QVBoxLayout(self);root.setSpacing(0);root.setContentsMargins(0,0,0,0)
         logo=QLabel();logo.setPixmap(QIcon(str(HERE/'mark.svg')).pixmap(68,68));logo.setScaledContents(True);logo.setFixedSize(34,34)
-        self.brand=add(box('h',0,11),logo,txt('三端工作台',19,700))
+        self.brand=add(box('h',0,11),logo,txt('协作工作台',19,700))
         self.navbutton=button('','panel-left',self.menu_nav,'ghost','选择视图或执行端')
         self.navbutton.hide()
         self.power=txt('',13,400,MUTED)

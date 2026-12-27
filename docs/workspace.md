@@ -71,3 +71,11 @@ First release candidate. Freeze task and review semantics, the compatibility mat
 停用原三端且仅启用 OpenCode 时，派单界面自动定位到唯一可选身份。停用后重新启用不会恢复模型自动执行。若 OpenCode 的托管命令已经修改，保留现有文件，需手动核对。四端测试涵盖同一任务连续转交、退回补交、未选材料隔离及审核后文件变化。此版仍为预发布。
 
 The second candidate excludes disabled targets and rejects ambiguous labels. Disabling an identity also turns its custom executor off. Removing a managed OpenCode entry preserves services added later. The manual four-way scenario includes stale receipts and revised output.
+
+## 1.0.0
+
+首个稳定版面向 Windows x64 本机单用户。支持单端起步、四端手动接力、逐轮验收、工作流、成果回查、预算及恢复。
+
+从首页运行离线去重或连接客户端。保留原三端身份、任务编号与配置，工作台标题更新为协作工作台，旧入口继续有效。升级前结束在途执行并备份，先核对 SHA-256，再手动安装。第一次启动后重开各客户端并核对工具。真实聊天、付费推理、真人试用与 24 小时运行不计入已验收范围。
+
+First stable release for a single trusted Windows x64 account. Use the offline starter or connect one or more manual clients. Verify each delivery, preserve prior work and restore to a separate directory. OpenCode automation and unattended updates remain disabled.

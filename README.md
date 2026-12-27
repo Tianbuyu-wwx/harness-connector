@@ -1,16 +1,16 @@
 # Harness Connector
 
-[桌面操作指南](docs/workspace.md) · [1.0 兼容范围与恢复手册](docs/compatibility.md)
+[桌面操作指南](docs/workspace.md) · [1.0 兼容范围与恢复手册](docs/compatibility.md) · [技术验收](docs/validation.md)
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0-rc.2** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.0.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **从一个客户端开始，在同一张任务板上接续工作。** 支持 Codex、Hermes、DeepSeek Harness（DSH）和 OpenCode 的手动协作。 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
 例如，DSH 发现文献导入测试失败，Codex 核对影响后转交 Hermes 整理回归清单。打开这条任务，就能看到谁在处理、已经查了什么、下一步还要做什么。
 
-![工作台显示 DSH 返回的文献去重结果，处于待验收状态，右侧可检查条件及执行端报告](docs/images/workbench-v080.png)
+![工作台显示 DSH 返回的文献去重结果，处于待验收状态，右侧可检查条件及执行端报告](docs/images/workbench-v100.png)
 
 **0.8 新功能**　打开「项目概览」查看目标、限制、已采纳记忆和下一步。结果返回后进入「待验收」，可以逐条核对或退回补充，保留原任务编号。升级前关闭旧客户端并备份数据。[接续、验收与回退说明](docs/continuity.md)
 
@@ -20,7 +20,7 @@
 
 ## 开始
 
-**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.2/Harness-Connector-1.0.0-rc.2-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0-rc.2/SHA256SUMS)
+**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/Harness-Connector-1.0.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.0.0/SHA256SUMS)
 
 1. 在 Windows 10 或 11 双击 EXE，点 **安装并打开**。内置 Python 和桌面依赖，支持离线安装，仅安装到当前用户。安装包尚未签名，请核对下载来源和 SHA-256。
 2. 工作台顶部会显示 Codex、Hermes 和 DSH 的配置结果。重新打开已配置的客户端即可加载 MCP。未检测到客户端也能打开工作台。以后安装客户端，运行开始菜单里的 **Harness Connector → 重新连接**。
@@ -33,7 +33,9 @@
 
 准备 Windows 和 Python **3.11 或 3.12**。从[发行页](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest)下载 `core` 压缩包。需要图形界面就把同版本的 `desktop` 包解压到同一目录。用 `Get-FileHash` 对照 `SHA256SUMS`，在包含 `Setup.ps1` 的目录打开 PowerShell。
 
-**先试一单。** 只需核心包，无需安装三个客户端、配置密钥或启动 Docker。
+**桌面首次体验。** 打开首页，点「离线体验」，核对 6 条记录中重复的 P03，确认去重后剩下 5 条。验收结果保存在共享工作台。原有“三端工作台”快捷方式仍可使用。
+
+**命令行试一单。** 只需核心包，无需安装三个客户端、配置密钥或启动 Docker。
 
 ```powershell
 python -I -B -X utf8 examples/peer_demo.py

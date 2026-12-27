@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.0
+
+- 首个稳定版面向 Windows x64 本机单用户。支持单端起步、四端手动接力、逐轮验收、工作流、成果回查、预算及恢复。
+- First stable release for a single trusted Windows x64 account. Use the offline starter or connect one or more manual clients. Verify each delivery, preserve prior work and restore to a separate directory. OpenCode automation and unattended updates remain disabled.
+
 ## 1.0.0-rc.2
 
 - 第二个候选版修复单端默认选择、停用端转交、重名身份与撤销接入后保留新增服务。补充四端连续接力和完整回归。
