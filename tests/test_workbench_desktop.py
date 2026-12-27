@@ -104,3 +104,30 @@ class WorkbenchDesktop(unittest.TestCase):
                  "main.py": b"from count import total\nprint(total(items=[]))\n"}
         result = contracts.check(files)
         self.assertTrue(result["issues"], result)
+
+    def test_icon_fallback_reaches_text_and_personal_queue(self):
+        sys.path[:0] = [str(UI), str(ROOT / "workbench"), str(ROOT / "desktop")]
+        import app_icons
+        import board
+        import desk_ui
+        import view
+        app = view.QApplication.instance() or view.QApplication([])
+        def clear():
+            for fn in (desk_ui.icon, desk_ui.app_pixmap, desk_ui.logo_html, app_icons.codex_logo):
+                fn.cache_clear()
+        clear()
+        self.addCleanup(clear)
+        with patch.object(app_icons, "desktop_exe", return_value=None):
+            pictures = set()
+            for key in app_icons.DESKTOP_NAMES:
+                self.assertIsNone(desk_ui.app_pixmap(key))
+                self.assertFalse(board.icon(key).isNull())
+                self.assertFalse(desk_ui.icon(key, s=23).isNull())
+                markup = view.logo_html(key)
+                self.assertIn("data:image/png;base64,", markup)
+                self.assertNotIn("file:", markup)
+                pictures.add(markup)
+            self.assertEqual(len(pictures), 3)
+            self.assertEqual(view.logo_html("editor"), "")
+            self.assertEqual(desk_ui.app_pixmap.cache_info().misses, 3)
+        app.processEvents()

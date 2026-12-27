@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.1** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 **Give Codex, Hermes and DeepSeek Harness (DSH) a shared task board.** Start with any two. Each can assign work, report progress, pass a task on and return evidence under the same ID. Other local stdio MCP clients can join too.
 
@@ -10,7 +10,9 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ![Codex has handed a task to Hermes. The workbench shows 70% progress, two completed checks and the next step.](docs/images/workbench-v050.png)
 
-*Captured on Windows with v0.5.0 in Chinese, using an isolated demo database and no model calls. These screenshots show locally installed app icons. The public package uses generic icons by default.*
+*Captured on Windows in Chinese, using an isolated demo database and no model calls.*
+
+**Automatic app icons.** The workbench reads the icons of installed Codex, Hermes and DSH desktop apps locally. A missing or unreadable icon falls back to a generic symbol for that peer. Manual handoffs stay available. Check **我的电脑 → 三端与运行** for detection status. Reopen the workbench after installing or updating an app.
 
 ## Quick start
 
@@ -99,6 +101,6 @@ Each MCP host starts its own stdio process. Manual tasks stay in a local databas
 
 ## Migration
 
-Keep old work and credentials in place. Finish any pending jobs, install in a separate folder, and test both directions before disabling the old bridge. Version 0.5.0 does not import old chat sessions or project permissions. Existing 0.4.x personal records remain in their own queue. Reinstall the previous version to restore its managed Codex entry after outstanding work finishes. [Migration details in Chinese](docs/migration.md)
+Keep old work and credentials in place. Finish any pending jobs, install in a separate folder, and test both directions before disabling the old bridge. The workbench does not import old chat sessions or project permissions. Existing 0.4.x personal records remain in their own queue. Reinstall the previous version to restore its managed Codex entry after outstanding work finishes. [Migration details in Chinese](docs/migration.md)
 
 [Operations (中文)](docs/operations.md) · [Security (中文)](SECURITY.md) · [Changelog](CHANGELOG.md) · [Core license](LICENSE) · [Desktop license](desktop/LICENSE) · [Lucide license](desktop/ui4/LUCIDE-LICENSE)

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Qt 5 primitives. Keep SVG files local and trusted. Fluent loads on dialog open."""
 from functools import lru_cache
-from pathlib import Path
+from PyQt5.QtCore import QBuffer, QIODevice
+import app_icons
 from PyQt5.QtCore import Qt, QSize, QByteArray
 from PyQt5.QtGui import QColor, QFont, QPainter, QIcon, QPixmap
 from PyQt5.QtSvg import QSvgRenderer
@@ -15,7 +16,36 @@ LINE='#e3e6ef'
 ACCENT='#5147d7'
 TINT='#efedff'
 GREEN='#0c795b'
-ICONS=Path(__file__).parent/'icons'
+@lru_cache(maxsize=3)
+def app_pixmap(name):
+    """Copy the native icon once, independent of widget size or active theme."""
+    if name == 'codex':
+        data=app_icons.codex_logo()
+        picture=QPixmap()
+        if data and picture.loadFromData(data,'PNG'):
+            return picture
+    with app_icons.native_icon(name) as handle:
+        if handle:
+            try:
+                from PyQt5.QtWinExtras import QtWin
+                picture=QtWin.fromHICON(handle)
+                if not picture.isNull():
+                    return picture
+            except (ImportError, OSError, RuntimeError, ValueError):
+                pass
+    return None
+
+
+@lru_cache(maxsize=3)
+def logo_html(actor):
+    if actor not in app_icons.DESKTOP_NAMES:return ''
+    # Keep file names, local paths and custom URL handlers out of rich text.
+    buffer=QBuffer()
+    if not buffer.open(QIODevice.WriteOnly):return ''
+    if not icon(actor,s=17).pixmap(34,34).save(buffer,'PNG'):return ''
+    source=bytes(buffer.data().toBase64()).decode('ascii')
+    return '<img width="17" height="17" style="vertical-align:middle" src="data:image/png;base64,'+source+'"> &nbsp;'
+
 
 def setup(app):
     app.setStyle('Fusion')
@@ -39,8 +69,8 @@ def font(px=14,weight=400,mono=False):
 @lru_cache(240)
 def icon(name,color=MUTED,s=18):
     if name in ('codex','hermes','dsh'):
-        art=QPixmap(str(ICONS.parent/(name+'.png')))
-        if not art.isNull():
+        art=app_pixmap(name)
+        if art is not None:
             px=art.scaled(s*2,s*2,Qt.KeepAspectRatio,Qt.SmoothTransformation)
             px.setDevicePixelRatio(2)
             ic=QIcon()

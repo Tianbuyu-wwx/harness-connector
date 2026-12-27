@@ -74,9 +74,6 @@ def readable(raw):
     return ''.join(blocks)
 def block(name,body):
     return '<p style="color:#5850c6;font-size:13px;margin:12px 0 8px"><b>'+safe(name)+'</b></p>'+readable(body)
-def logo_html(actor):
-    if actor not in ENDS or not (HERE/(actor+'.png')).is_file():return ''
-    return '<img width="17" height="17" style="vertical-align:middle" src="'+(HERE/(actor+'.png')).as_uri()+'"> &nbsp;'
 def version_text(rc):
     a,b=rc.get('seq'),rc.get('verified_seq')
     if a is None:return ''

@@ -1,5 +1,6 @@
 """Exercise an extracted build without the checkout, credentials or an installed profile."""
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -59,7 +60,9 @@ def check():
                     files.add(member)
                 z.extractall(root)
         assert {"hc.py", "desktop/board.py", "desktop/workbench.py", "desktop/ui4/view.py",
-                "workbench/center.py", "LICENSE", "desktop/LICENSE"} <= files
+                "workbench/center.py", "workbench/app_icons.py", "LICENSE", "desktop/LICENSE"} <= files
+        assert not any(f.startswith(("desktop/", "workbench/")) and f.lower().endswith((".png", ".ico"))
+                       for f in files), "Do not ship local application icons"
 
         def cli(*args, data=None):
             p = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", *args],
@@ -91,6 +94,33 @@ def check():
         rows = json.loads(cli("workbench/center.py", "--client", "dsh", "task_list", "-", data={"state":"done"}))
         assert rows["total"] == 1 and rows["tasks"][0]["sender"] == "hermes"
         print("Standalone MCP configuration, manual peer handoff and offline example verified")
+        if os.name == "nt" and importlib.util.find_spec("PyQt5"):
+            cli("-c", """
+import os, sys
+from pathlib import Path
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+sys.path.insert(0, str(Path('desktop').resolve()))
+import workbench, view, panels, app_icons
+from PyQt5.QtCore import Qt
+app = view.QApplication([])
+view.setup(app)
+board = view.Board()
+board.setAttribute(Qt.WA_DontShowOnScreen)
+board.show()
+dialog = panels.Dispatch(board)
+dialog.setAttribute(Qt.WA_DontShowOnScreen)
+dialog.open()
+app.processEvents()
+assert board.cur['task']['state'] == 'done'
+assert not board.grab().isNull()
+assert all(not b.icon().isNull() for b in dialog.agentButtons)
+for key in app_icons.DESKTOP_NAMES:
+    assert 'data:image/png;base64,' in view.logo_html(key)
+dialog.accept()
+board.close()
+app.processEvents()
+""")
+            print("Extracted workbench, peer buttons and inline icons verified")
 
         for endpoint in ("dsh", "hermes", "local", "auto"):
             cli("tools/install.py", "--codex-home", str(root / "profile"), "--endpoint", endpoint)

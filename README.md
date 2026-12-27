@@ -2,7 +2,7 @@
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.1** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **把 Codex、Hermes、DeepSeek Harness（DSH）接到同一张任务板。** 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
@@ -10,7 +10,9 @@
 
 ![三端工作台显示 Codex 将任务转交给 Hermes，当前进度为 70%，右侧列出已完成的检查和下一步](docs/images/workbench-v050.png)
 
-*截图来自 Windows 版 v0.5.0，使用隔离的演示任务库，全程未调用模型。图中显示本机安装的应用图标，公开包默认使用通用图标。*
+*Windows 实拍，使用隔离的演示任务库，全程未调用模型。*
+
+**应用图标自动识别。** 打开工作台时，程序从本机安装的 Codex、Hermes 和 DSH 读取图标。未安装或图标不可读时，该端保留通用图标，仍可手动交接。可在“我的电脑 → 三端与运行”查看[识别状态](docs/operations.md#应用图标)。
 
 ## 开始
 

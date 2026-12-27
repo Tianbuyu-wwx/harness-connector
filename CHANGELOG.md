@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.1
+
+- Discover the installed Windows desktop applications and read their icons from local package resources, executables or icon files. Cache results in memory for the session. Use an independent fallback per peer.
+- Use the same discovery in the workbench, dispatch form, handoff timeline, permissions, personal board and optional progress notification. Show detection status separately from CLI availability and running processes.
+- Test missing apps, damaged resources, handle cleanup, local shortcuts and the extracted desktop. The release includes no standalone third-party app icon files.
+
 ## 0.5.0
 
 - Restore the three-peer Windows workbench. Any pair of Codex, Hermes and DSH can exchange tasks, revisions, progress and evidence. Add local stdio mailboxes for other MCP hosts.

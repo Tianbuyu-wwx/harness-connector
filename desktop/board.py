@@ -15,6 +15,9 @@ from PyQt5.QtWidgets import (QApplication, QWidget, QHBoxLayout, QVBoxLayout, QF
     QDialog, QShortcut, QMessageBox, QTextBrowser, QMenu, QLineEdit, QStackedWidget)
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "workbench"), str(ROOT / "desktop/ui4")]
+from desk_ui import icon as workbench_icon
+
 CORE = Path(os.environ.get("HC_ENTRY", ROOT / "hc.py")).absolute()
 PY = Path(os.environ.get("HC_PYTHON", sys.executable))
 if PY.name.lower() == "pythonw.exe":
@@ -86,8 +89,7 @@ def add(w, *args):
 
 
 def icon(name):
-    path = LOCAL / "HarnessCenter/ui4" / (name + ".png")
-    return QIcon(str(path)) if path.is_file() else QIcon()
+    return workbench_icon(name, s=32) if name in ("codex", "hermes", "dsh") else QIcon()
 
 
 def stamp(ts):

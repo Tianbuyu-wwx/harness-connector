@@ -133,7 +133,7 @@ def inv():
     d=docker()
     add('三端与运行','Docker Desktop',('引擎 '+d['engine']) if d['engine'] else '已安装，引擎未响应或未启动' if d['available'] else '未定位')
     add('三端与运行','本地镜像',str(len(d['images']))+' 个，按项目选择' if d['engine'] else '引擎未运行，未核实')
-    import center,adapter
+    import center,adapter,app_icons
     flags={'Hermes 网关':False,'Hermes 桌面端':False,'DSH 桌面端':False,'任务执行器':False,'Codex 桌面端':False}
     for proc in psutil.process_iter(['name']):
         try:
@@ -149,6 +149,10 @@ def inv():
     for name,ok in flags.items():add('三端与运行',name,'运行中' if ok else '未检测到进程')
     for name,exe in [('Codex',adapter.CODEX),('Hermes',adapter.HR/'venv/Scripts/python.exe'),('DSH',adapter.DSH/'DeepSeek Harness.exe')]:
         add('三端与运行',name+' 执行入口', '已找到' if exe.is_file() else '未找到',filever(exe))
+    for key,label in [('codex','Codex'),('hermes','Hermes'),('dsh','DSH')]:
+        desktop=app_icons.desktop_exe(key)
+        with app_icons.native_icon(key) as mark:
+            add('三端与运行',label+' 应用图标','已读取' if mark else '无法读取，使用通用图标' if desktop else '未找到桌面应用，使用通用图标')
     with center.connect() as c:
         active=c.execute('SELECT count(*) FROM projects WHERE archived=0').fetchone()[0]
         rights=c.execute('SELECT count(*) FROM grants3 g JOIN projects p USING(project) WHERE p.archived=0 AND g.invalid=0 AND g.until_ts>? AND g.root=p.root',(time.time(),)).fetchone()[0]

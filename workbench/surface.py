@@ -6,9 +6,6 @@ BASE=Path(__file__).resolve().parents[1]/'desktop'
 TITLE='三端工作台'
 ENDS={'codex':'Codex','hermes':'Hermes','dsh':'DSH'}
 DEFAULT={'compact':True,'popup':False}
-def brand_path(key):
-    if key not in ENDS:raise ValueError('Unknown app')
-    return (BASE/'ui4' if (BASE/'ui4').is_dir() else BASE)/(key+'.png')
 
 RESULT_LABELS={'rows':'记录数','wanted':'预期','saved':'已保存','missing':'缺失','unchanged':'内容一致','passed':'通过','failed':'失败','total':'合计','count':'数量'}
 def parse_rows(lines):
@@ -138,20 +135,12 @@ class Notice:
             f.lfFaceName='Microsoft YaHei UI'
             f.lfQuality=5
             fonts.append(gui.CreateFontIndirect(f))
-        # Decode the three local PNG icon resources once with Windows. No Qt dependency.
+        from contextlib import ExitStack
+        import app_icons
         user=ctypes.WinDLL('user32',use_last_error=True)
-        create=user.CreateIconFromResourceEx
-        create.argtypes=[ctypes.c_char_p,wintypes.DWORD,wintypes.BOOL,wintypes.DWORD,ctypes.c_int,ctypes.c_int,wintypes.UINT]
-        create.restype=wintypes.HICON
-        user.DestroyIcon.argtypes=[wintypes.HICON]
         user.DrawIconEx.argtypes=[wintypes.HDC,ctypes.c_int,ctypes.c_int,wintypes.HICON,ctypes.c_int,ctypes.c_int,wintypes.UINT,wintypes.HBRUSH,wintypes.UINT]
+        handles=ExitStack()
         marks={}
-        for name in ENDS:
-            try:
-                data=brand_path(name).read_bytes()
-                ico=create(data,len(data),True,0x30000,s(23),s(23),0)
-                if ico:marks[name]=ico
-            except OSError:continue
         def draw(h):
             hdc,ps=gui.BeginPaint(h)
             def fill(l,t,r,b,color):
@@ -171,8 +160,11 @@ class Notice:
                     label={'running':'正在执行','blocked':'需要处理','cancelled':'已取消','done':'已完成','queued':'待接单','handoff':'待接手'}.get(state,'更新')
                     accent='FFBA7A' if state=='blocked' else '65E3B0' if state=='done' else 'B6AFFF'
                     fill(0,0,4,117,accent)
-                    if end in marks:user.DrawIconEx(hdc,s(17),s(10),marks[end],s(23),s(23),0,None,3)
-                    text(48 if end in marks else 18,10,266,ENDS.get(end,end)+'   '+label,'FFFFFF',0)
+                    if marks.get(end):
+                        user.DrawIconEx(hdc,s(17),s(10),marks[end],s(23),s(23),0,None,3)
+                    else:
+                        text(18,10,47,{'codex':'>_','hermes':'H','dsh':'D'}.get(end,'•'),accent,0)
+                    text(48,10,266,ENDS.get(end,end)+'   '+label,'FFFFFF',0)
                     text(275,10,322,str(pct)+'%',accent,2)
                     text(333,9,358,'×','CADDDF',0)
                     suffix=('  ·  等待 '+str(waiting)) if waiting else ('  ·  执行中 '+str(count)) if count>1 else ''
@@ -219,6 +211,9 @@ class Notice:
                     continue
                 previous=active
                 active=v
+                end=active[0][1]
+                if end in ENDS and end not in marks:
+                    marks[end]=handles.enter_context(app_icons.native_icon(end,s(23)))
                 last=not previous or active[0][0]!=previous[0][0] or active[0][2]!=previous[0][2]
                 until=0 if v[1] else time.monotonic()+6
                 gui.InvalidateRect(h,None,False)
@@ -226,7 +221,7 @@ class Notice:
                 gui.UpdateWindow(h)
         finally:
             if self.hwnd:gui.DestroyWindow(self.hwnd)
-            for ico in marks.values():user.DestroyIcon(ico)
+            handles.close()
             for f in fonts:gui.DeleteObject(f)
             gui.UnregisterClass(klass,inst)
             self.closed=True
