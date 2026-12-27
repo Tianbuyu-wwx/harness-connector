@@ -38,6 +38,7 @@ private/
 !/desktop/ui4/LUCIDE-LICENSE
 !/desktop/ui4/mark.svg
 !/examples/check_batch.py
-!/docs/images/workbench.png
-!/docs/images/dispatch.png
+!/docs/images/workbench-v050.png
+!/docs/images/dispatch-v050.png
+!/docs/images/receipt-v050.png
 !/examples/peer_demo.py

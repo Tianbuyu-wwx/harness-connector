@@ -6,11 +6,11 @@
 
 **Give Codex, Hermes and DeepSeek Harness (DSH) a shared task board.** Start with any two. Each can assign work, report progress, pass a task on and return evidence under the same ID. Other local stdio MCP clients can join too.
 
-For example, Hermes hands two paper lists to DSH. DSH reports the duplicate ID and a command to reproduce the count. Read the result in Hermes or ask Codex to review it. The project brief and handoff history travel with the task.
+For example, DSH reports a failing import test. Codex checks the impact and hands the task to Hermes to prepare a regression checklist. Open the task to see who owns it, what they have checked and what comes next.
 
-![Running Windows workbench. Filters on the left, active tasks in the middle and a completed Hermes to DSH handoff on the right](docs/images/workbench.png)
+![Codex has handed a task to Hermes. The workbench shows 70% progress, two completed checks and the next step.](docs/images/workbench-v050.png)
 
-*Live Windows UI, currently in Chinese. The isolated demo uses fictional paper IDs, manual task updates and a [real offline check](examples/check_batch.py). No paid model was involved.*
+*Captured on Windows with v0.5.0 in Chinese, using an isolated demo database and no model calls. These screenshots show locally installed app icons. The public package uses generic icons by default.*
 
 ## Quick start
 
@@ -52,7 +52,7 @@ From the install folder, print one configuration per client. For core-only mode,
 <details>
 <summary>See the dispatch form and automatic execution options</summary>
 
-<p align="center"><img src="docs/images/dispatch.png" width="520" alt="Choose a project, operation, peer and acceptance criteria. Automatic execution is unchecked."></p>
+<p align="center"><img src="docs/images/dispatch-v050.png" width="520" alt="Choose a project, operation, peer and acceptance criteria. Automatic execution is unchecked."></p>
 
 Text tasks default to manual handoff. The checkbox opts into a background model request. The Hermes and DSH adapters use OpenCode Go `deepseek-v4.1-flash` and check the target quota before queueing and again before inference. Codex uses its installed CLI with a restricted invocation and its own login. Other clients handle tasks over MCP manually. No arbitrary client launcher is registered.
 
@@ -66,6 +66,10 @@ Text tasks default to manual handoff. The checkbox opts into a background model 
 | DSH → Codex → Hermes | Report a failed test, assess its impact and hand off follow-up work | Each transfer keeps the note, owner and next step in the timeline. |
 | Multiple project copies | Compare paths and changes, merge independent edits and choose a side for each conflict | Run tests on the current snapshot, inspect the diff, confirm grouped write-back or undo it. |
 | Codex-led personal workflow | Delegate research and debugging, or invoke approved download, run and watch recipes | Shared tasks use `T-` IDs. Open **设置 → 打开 Codex 个人队列** for the separate `HC-` review queue. |
+
+**Reading a result**　Hermes sends two paper lists to DSH for comparison. Opening the completed task reveals the duplicate ID and the command to [reproduce the count](examples/check_batch.py).
+
+![DSH returns the result to Hermes. Six entries represent five unique papers. P03 appears twice.](docs/images/receipt-v050.png)
 
 ## Architecture
 

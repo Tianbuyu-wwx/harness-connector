@@ -6,11 +6,11 @@
 
 **把 Codex、Hermes、DeepSeek Harness（DSH）接到同一张任务板。** 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
-比如，Hermes 整理了两批论文，交给 DSH 核对重复编号。DSH 把结果、复现命令和下一步写回原任务。你可以在 Hermes 看结果，也可以让 Codex 接手复核。
+例如，DSH 发现文献导入测试失败，Codex 核对影响后转交 Hermes 整理回归清单。打开这条任务，就能看到谁在处理、已经查了什么、下一步还要做什么。
 
-![三端工作台实拍。左侧按状态和接收端筛选，中间显示进度，右侧显示 Hermes 派给 DSH 的文献去重结果](docs/images/workbench.png)
+![三端工作台显示 Codex 将任务转交给 Hermes，当前进度为 70%，右侧列出已完成的检查和下一步](docs/images/workbench-v050.png)
 
-*Windows 实际运行截图。使用隔离任务库和虚构论文编号，演示手动交接。统计结果来自[本地脚本](examples/check_batch.py)，全程未调用模型。*
+*截图来自 Windows 版 v0.5.0，使用隔离的演示任务库，全程未调用模型。图中显示本机安装的应用图标，公开包默认使用通用图标。*
 
 ## 开始
 
@@ -52,7 +52,7 @@ python -I -B -X utf8 examples/peer_demo.py
 <details>
 <summary>看实际派单窗口，了解哪些操作会调用模型</summary>
 
-<p align="center"><img src="docs/images/dispatch.png" width="520" alt="选择项目、操作、接收端和验收标准，自动执行默认关闭"></p>
+<p align="center"><img src="docs/images/dispatch-v050.png" width="520" alt="选择项目、操作、接收端和验收标准，自动执行默认关闭"></p>
 
 文字任务默认手动接手。勾选自动执行后，接收端可通过本机适配器处理材料，无需常开桌面程序。Hermes 和 DSH 的自动模型任务使用 OpenCode Go `deepseek-v4.1-flash`，入队前和执行前均检查接收端额度。Codex 使用本机 CLI 的登录和受限调用参数。外部 MCP 客户端手动接手，连接器不会为其启动自定义程序。
 
@@ -66,6 +66,10 @@ python -I -B -X utf8 examples/peer_demo.py
 | DSH → Codex → Hermes | DSH 标出测试失败位置，Codex 判断影响，再转给 Hermes 整理跟进清单 | 进度记录保留每次转交的说明和下一步 |
 | 本机项目有多个副本 | 在“版本对比”核对路径和差异，合并独立修改，逐项选择冲突版本 | 项目工作台对当前副本复验，检查差异后确认整组写回，可撤回 |
 | 习惯由 Codex 统筹 | Codex 安排资料整理、代码排错或调用已批准的下载、运行、监测配方 | 三端任务用 `T-` 编号。原有 `HC-` 个人任务可从“设置 → 打开 Codex 个人队列”审核 |
+
+**结果如何返回**　Hermes 把两批论文编号交给 DSH 核对。点开已完成的任务，就能看到重复编号和[复现命令](examples/check_batch.py)。
+
+![Hermes 派发，DSH 接单后返回结果。6 条记录去重后保留 5 篇，重复编号为 P03](docs/images/receipt-v050.png)
 
 ## 工作原理
 
