@@ -206,7 +206,10 @@ def publish(m,gid,key,seq,checked,path=None):
         import proof50
         rows=m.many(c,'SELECT path,original,current FROM files3 WHERE gid=?',gid)
         check(sum(v['current']!=(v['original'] or b'') for v in rows)==1,'有关联改动，请在项目工作台整组审核。')
-        check(proof50.approval(c,g,{f['path']:f['current'] for f in rows}),'缺少本版完整测试依据，请重新运行测试。')
+        import review
+        cert=proof50.approval(c,g,{f['path']:f['current'] for f in rows})
+        check(cert,'缺少本版完整测试依据，请重新运行测试。')
+        reviewed=review.require_approved(c,g,cert)
         r=m.one(c,'SELECT * FROM files3 WHERE gid=? AND path=?',gid,key)
         check(r['editable'] and r['original']!=r['current'] and sha(r['current'])==checked,'只允许已审核的变更')
         check(c.execute("""SELECT 1 FROM jobs3 j JOIN deliveries d USING(n) WHERE j.gid=? AND d.status='done'
@@ -231,4 +234,5 @@ def publish(m,gid,key,seq,checked,path=None):
         else:os.replace(tmp.name,dest)
         check(dest.read_bytes()==r['current'],'写回校验失败')
         c.execute('UPDATE files3 SET original=current WHERE gid=? AND path=?',(gid,key))
+        review.publication(c,reviewed,'published')
         record(c,gid,'user','publish',key+' '+checked)

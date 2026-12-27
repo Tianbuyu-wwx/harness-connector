@@ -1,5 +1,12 @@
 # Changes
 
+## 0.8.0
+
+- Added revisioned project goals, local note acceptance, source checks and a shared resume view. Unconfirmed notes cannot silently become lasting project decisions.
+- Separated returns, evidence, review and write-back. Revisions keep the same task ID. Review records are bound to an execution round. Added handoff previews, work-key deduplication, a priority inbox, global counts and bounded paging.
+- Added guarded migration from the unversioned workbench store with a backup and no automatic replay. Personal queues stay separate. See [upgrade and rollback](docs/continuity.md#english).
+- Added an offline three-peer example and verification of installed review and previous-installer upgrades.
+
 ## 0.6.0
 
 - Added an offline, per-user Windows x64 installer with private CPython and desktop libraries. Kept the separate MIT and GPLv3 source downloads.

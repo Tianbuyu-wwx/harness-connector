@@ -157,7 +157,7 @@ class Notice:
                 fill(0,0,360,117,'1C2038')
                 if active:
                     (ident,end,state,pct,phase,elapsed),count,waiting=active
-                    label={'running':'正在执行','blocked':'需要处理','cancelled':'已取消','done':'已完成','queued':'待接单','handoff':'待接手'}.get(state,'更新')
+                    label={'running':'正在执行','blocked':'需要处理','cancelled':'已取消','done':'结果已返回','queued':'待接单','handoff':'待接手'}.get(state,'更新')
                     accent='FFBA7A' if state=='blocked' else '65E3B0' if state=='done' else 'B6AFFF'
                     fill(0,0,4,117,accent)
                     if marks.get(end):

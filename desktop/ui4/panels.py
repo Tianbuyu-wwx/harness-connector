@@ -721,7 +721,7 @@ class Permit(Window):
 
 class Dispatch(Window):
     types={'文字任务':'text','审阅代码':'read','改工作副本':'edit','运行检查':'run','修改并检查':'edit_run'}
-    def __init__(self,parent):
+    def __init__(self,parent,gid=None):
         super().__init__(parent,parent.path,'新建任务',(675,730))
         self.setMinimumSize(542,510);self.resize(686,min(718,QApplication.primaryScreen().availableGeometry().height()-60))
         self.pending=None
@@ -766,12 +766,41 @@ class Dispatch(Window):
         self.confirmation=txt('',13,400,'#4b5680',True)
         self.goal.setTabChangesFocus(True);self.extra.setTabChangesFocus(True)
         self.extra.setAccessibleName('补充材料')
-        self.optionsPane=add(box('v',0,10),group('标题（选填）',self.subject),self.criteriaBox)
+        self.target=combo([])
+        self.conditions=QPlainTextEdit()
+        self.conditions.setFixedHeight(90)
+        self.conditions.setPlaceholderText('本单承担的目标条件，每行一项。可删除本次不承担的项目。')
+        self.conditions.setTabChangesFocus(True)
+        self.receipt=QCheckBox('仅收回执（不计入验收）')
+        self.identifier=inp('同一工作优先接续，填 HC- 编号可查个人队列')
+        self.optionsPane=add(box('v',0,10),group('标题（选填）',self.subject),self.criteriaBox,
+                             group('工作标识',self.identifier),self.receipt)
+        def select_goal():
+            self.target.clear()
+            self.target.addItem('临时任务 · 不关联目标',None)
+            with m.connect(self.db) as c:
+                for g in c.execute("SELECT * FROM goals WHERE project=? AND state='active' ORDER BY updated DESC",(self.project.currentText(),)):
+                    self.target.addItem(g['title']+' · v'+str(g['rev']),dict(g))
+        def chosen():
+            g=self.target.currentData()
+            self.conditions.setVisible(bool(g))
+            self.criteriaBox.setEnabled(not g)
+            self.conditions.setPlainText(g['criteria'] if g else '')
+            self.target.setToolTip((g['rules'] or g['title']) if g else '')
+            if g:self.receipt.setChecked(False)
+            self.receipt.setEnabled(not g and self.kind.currentIndex()==0)
+        self.target.currentIndexChanged.connect(chosen)
+        self.project.currentIndexChanged.connect(select_goal)
+        select_goal()
+        if gid:
+            for i in range(1,self.target.count()):
+                if self.target.itemData(i)['gid']==gid:self.target.setCurrentIndex(i)
+        chosen()
         self.optionsPane.hide()
         self.optionsButton=button('标题和验收标准（选填）','chevron-down',self.details,'ghost',h=30)
         self.optionsButton.setSizePolicy(QSizePolicy.Maximum,QSizePolicy.Fixed)
         add(body,add(box('h',0,13),(group('项目',self.project),3),(group('操作类型',self.kind),2)),
-            group('执行端',self.dest),
+            self.target,self.conditions,group('执行端',self.dest),
             self.scope,add(box('h',0,12),(self.filebox,1),self.range),self.cmdbox,self.confirmation,self.goalbox,self.optionsButton,self.optionsPane,add(box('h',0,7),self.more,None,self.auto),self.extra,None)
         self.send=button('确认派发','send-horizontal',lambda:guard(self,self.submit),'primary',h=38)
         self.send.setAutoDefault(False)
@@ -849,6 +878,7 @@ class Dispatch(Window):
         oldcmd=self.pref.get(proj,{}).get('cmd','verify')
         self.optionsLabel()
         if self.lastkind in ('text','run') and k in ('read','edit_run','edit') and self.height()<710:self.resize(self.width(),min(718,self.screen().availableGeometry().height()-62))
+        self.receipt.setEnabled(k=='text' and not self.target.currentData())
         self.lastproject=proj;self.lastkind=k;self.confirmation.hide()
         external=end not in peers.BUILTINS
         if external and self.auto.isChecked():self.auto.setChecked(False)
@@ -914,6 +944,18 @@ class Dispatch(Window):
         ops.check(len(criteria)<=1200,'验收标准不能超过 1200 个字符。')
         title=self.subject.text().strip() or (goal.splitlines()[0][:40] if k=='text' else self.kind.currentText()+' · '+(job.get('file') or job['command']))[:135]
         args=dict(project=proj,rev=self.projects[proj]['rev'],to=end,title=title,goal=goal,criteria=criteria or '返回具体结果、核验依据和未验证项。',request_id=self.uid,mode='auto' if k!='text' or self.auto.isChecked() else 'manual',**job)
+        target=self.target.currentData()
+        if target:
+            args.update(goal_id=target['gid'],goal_revision=target['rev'],criteria=self.conditions.toPlainText().strip())
+            ops.check(args['criteria'] and all(x.strip() in target['criteria'].splitlines() for x in args['criteria'].splitlines() if x.strip()),'请保留本单承担的目标条件原文')
+        elif k=='text' and self.receipt.isChecked():args['policy']='receipt'
+        key=self.identifier.text().strip()
+        if key.upper().startswith('HC-'):
+            from continuity import private_status
+            status=private_status(self.db,'HC-'+key[3:])
+            self.message(('个人队列已有此任务，状态为 '+status if status else '请到个人队列核对编号')+'。未新建共享任务。')
+            return
+        if key:args['work_key']=key
         extra=self.extra.toPlainText().strip()
         if extra and k!='run':
             ops.check(len(extra)<=18000,'补充材料不能超过 18000 个字符。')
@@ -927,10 +969,19 @@ class Dispatch(Window):
             info+='\npython '+cmd+'\n'+('允许按需启动 Docker。' if json.loads(current['options']).get('start_docker') else '请先启动 Docker。')
             info+=('通过后只更新副本。' if k=='edit_run' else '此次检查不调用模型。')
             if not ask(self,action,info,'确认派发'):return
+        if k=='text' and args['mode']=='auto':
+            project=self.owner.api('project_get',project=proj)
+            details='\n\n'.join(x for x in [title,goal,args['criteria'],(target or {}).get('rules',''),project['brief'],project['refs'],extra] if x)
+            if not ask(self,'将交给 '+ACTOR[end]+' 自动处理',details,'确认派发'):return
+        if not args.get('work_key'):
+            matches=self.owner.api('task_list',project=proj,view='active',search=title[:140],limit=3)['tasks']
+            if matches:
+                label='\n'.join(x['id']+' · '+x['title'] for x in matches)
+                if not ask(self,'发现相似工作',label+'\n仍要独立新建吗？','独立新建'):return
         def sent(result):
             ident=result['task']['id']
             self.send.setEnabled(False);self.accept()
-            self.owner.reset(ident);self.owner.notice('已派给 '+ACTOR[end]+'  ·  '+ident)
+            self.owner.reset(ident);self.owner.notice(('已找到原任务' if result.get('reused') else '已派给 '+ACTOR[end])+'  ·  '+ident)
         if args['mode']=='auto' and k!='run':
             from move_ui import Job
             db=self.db

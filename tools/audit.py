@@ -17,6 +17,7 @@ def git(*args):
 
 # Captured with a synthetic database. Re-review pixels and PNG chunks on change.
 SCREENSHOTS = {
+    "docs/images/workbench-v080.png": "1bfcbcb54de17725d778098010d3f2215b98f375e2cd400b2d298faf877a372e",
     "docs/images/dispatch-v050.png": "1e7008740999fb57f20cfb9ecce5fdcd66105fc5ad651433baf31fc4b43cb8f4",
     "docs/images/receipt-v050.png": "c17c1d5b693c9c81bcd53f5ad3a9b082196e8d9688cc18483de2e74a96678173",
     "docs/images/workbench-v050.png": "a78fd2e097654d8723eb38f78899d4c3b8f93a6394ddfcbabda53f00cfc13c3d",
@@ -30,7 +31,7 @@ def approved(path):
         r"(?:\.gitattributes|\.gitignore|README(?:\.en)?\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|Setup\.ps1|AGENTS\.md|"
         r"installer/(?:setup\.iss|verify\.ps1|windows\.lock)|"
         r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
-        r"workbench/(?:[a-z0-9_]+\.py|(?:answer|edit)\.json|requirements\.txt)|examples/(?:check_batch|peer_demo)\.py|"
+        r"workbench/(?:[a-z0-9_]+\.py|(?:answer|edit)\.json|requirements\.txt)|examples/(?:check_batch|peer_demo|continuity_demo)\.py|"
         r"desktop/ui4/(?:[a-z0-9_]+\.py|mark\.svg|LUCIDE-LICENSE)|"
         r"desktop/(?:board\.py|workbench\.py|LICENSE|requirements\.txt)|tools/[a-z_]+\.py|docs/[a-z-]+\.md|skills/codex-harness-routing/SKILL\.md|"
         r"\.github/workflows/ci\.yml)", path)

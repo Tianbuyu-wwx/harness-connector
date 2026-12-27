@@ -91,6 +91,7 @@ def check():
 
         entry = json.loads(cli("tools/install.py", "--client", "hermes"))["mcpServers"]["harness_workbench"]
         assert entry["args"][-3:] == ["--client", "hermes", "serve"]
+        assert '0 calls' in cli('examples/continuity_demo.py')
         assert "Unique = 5" in cli("examples/peer_demo.py")
         rows = json.loads(cli("workbench/center.py", "--client", "dsh", "task_list", "-", data={"state":"done"}))
         assert rows["total"] == 1 and rows["tasks"][0]["sender"] == "hermes"

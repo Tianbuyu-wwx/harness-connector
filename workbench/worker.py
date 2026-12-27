@@ -7,6 +7,7 @@ sys.path.insert(0,str(BASE.parent))
 sys.path.insert(0,str(BASE))
 import center as m
 import dispatch,adapter,project_ops,operate,surface
+import review, journal, storage
 
 TIMEOUT=300
 DATA=m.DB.parent
@@ -22,6 +23,7 @@ def write_event(c,t,action,txt,pct,step='',evidence=''):
               (state,pct,txt,step,evidence or t['evidence'],m.now(),t['id']))
     out=m.task(c,t['id'])
     m.log(c,out,t['owner'],action,evidence)
+    review.rank(c,t['id'])
     return out
 def stop(c,d,reason):
     t=m.task(c,d['id'])
@@ -41,6 +43,9 @@ def claim(end):
             c.execute("UPDATE deliveries SET status='superseded', ended=? WHERE n=?",(m.now(),d['n']))
             return
         p=m.project(c,t['project'])
+        if not review.valid(c,t['id']):
+            stop(c,d,'目标已暂停或修订已变化，请核对。')
+            return
         if p['rev']!=d['rev']:
             stop(c,d,'派发后项目卡已变化，请先核对新版。')
             return
@@ -57,6 +62,9 @@ def claim(end):
             return
         inputs={'id':t['id'],'title':t['title'],'goal':t['goal'],'criteria':t['criteria'],
                 'project':{k:p[k] for k in ('project','title','rev','brief','refs')},'materials':d['materials']}
+        sc=review.scope(c,t['id'])
+        if sc and sc['gid']:
+            inputs['criteria']=journal.requirements(m,c,t,sc)
         if t['state']=='handoff':
             inputs['handoff']={k:t[k] for k in ('note','evidence','next_step')}
         c.execute("UPDATE deliveries SET status='running',started=? WHERE n=?",(m.now(),d['n']))
@@ -84,6 +92,12 @@ def finish(d,r,receipt=None,edit=None):
         if not t:return
         if receipt:operate.commit(m,c,d,receipt,edit)
         ok=r['status']=='done'
+        if ok:
+            review.finish(c,t['id'],receipt)
+            if t['sender']=='user' and (t['request_id'] or '').startswith('fix-delivery-') and receipt and receipt.get('verified_seq')==receipt['seq']+1:
+                c.execute("UPDATE scope SET resolved=?,priority=6 WHERE latest=?",(t['id'],t['request_id'][13:]))
+        if receipt and receipt.get('snapshot') and not receipt.get('proof',{}).get('passed'):
+            review.invalidate_proof(c,d['n'],receipt)
         evidence=r['evidence']
         msg=r['answer']
         step='' if ok else r.get('next_step') or '补充材料或在交互会话中处理。'
@@ -246,5 +260,7 @@ def supervise():
             lock.close()
             notice.stop()
 if __name__=='__main__':
-    try:supervise()
+    try:
+        m.init()
+        supervise()
     except Exception as exc:note_error('supervisor '+type(exc).__name__)

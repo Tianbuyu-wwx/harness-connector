@@ -100,7 +100,19 @@ def check():
             assert rpc(clients["codex"], "task_get", {"id": task["id"]})["task"]["pct"] == 60
     receipt = rpc(clients["hermes"], "task_wait", dict(id=task["id"], seconds=0))
     assert receipt["state"] == "done" and receipt["result"] == "Unique = 5"
-    print("Hermes -> DSH, Codex progress read and receipt verified", flush=True)
+    assert receipt["review_state"] == "pending"
+    rpc(clients["hermes"], "task_review", dict(id=task["id"], rev=1, version=task["version"],
+        round=receipt["round"], decision="approve", checks="Measured 5 unique papers", note="Checked",
+        request_id="smoke-"+task["id"]))
+    assert rpc(clients["desktop"],"task_get",dict(id=task["id"]))["review_state"]=="approved"
+    demo=subprocess.check_output([sys.executable,"-I","-B","-X","utf8",str(APP/"examples/continuity_demo.py")])
+    assert b"0 calls" in demo
+    if os.environ.get("HC_TEST_PREVIOUS"):
+        legacy=rpc(clients["codex"],"task_list",dict(state="done",search="Demo ·"))
+        assert any(t["review_state"]=="legacy" for t in legacy["tasks"])
+        assert len(list((HOME/"workbench").glob("before-08-*/manifest.json")))==1
+        print("Previous installer task preserved, marked legacy and backed up.")
+    print("Hermes -> DSH, Codex progress read, receipt, review and offline resumption verified", flush=True)
     if os.environ.get("QT_QPA_PLATFORM") == "windows":
         check_window()
     sys.path[:0] = [str(APP / "workbench"), str(APP / "desktop/ui4")]

@@ -24,7 +24,7 @@ if PY.name.lower() == "pythonw.exe":
     PY = PY.with_name("python.exe")
 LOCAL = Path.home() / "AppData/Local"
 HOME = Path(os.environ.get("HC_HOME", LOCAL / "HarnessConnector"))
-STATES = {"queued": "排队中", "running": "运行中", "blocked": "需处理", "returned": "待总审",
+STATES = {"queued": "排队中", "running": "运行中", "blocked": "需处理", "returned": "待验收",
           "approved": "已通过", "rejected": "已退回", "cancelled": "已取消"}
 ROLES = {"code": "DSH", "research": "Hermes", "watch": "进程监测", "download": "本地下载",
          "run": "本地脚本", "demo": "本机示例"}
@@ -166,7 +166,7 @@ class Board(QWidget):
         self.container = frame("h", "body", gap=0)
         root.addWidget(self.container, 1)
         self.filters = QComboBox()
-        self.filters.addItems(["全部任务  ▾", "进行中  ▾", "待总审  ▾", "需处理  ▾", "已结束  ▾"])
+        self.filters.addItems(["全部任务  ▾", "进行中  ▾", "待验收  ▾", "需处理  ▾", "已结束  ▾"])
         self.filters.setAccessibleName("按状态筛选本页任务")
         self.filters.currentIndexChanged.connect(self.populate)
         self.count = label("", 12)
@@ -199,7 +199,7 @@ class Board(QWidget):
         self.copy_id = button("复制编号", self.copy)
         self.cancel = button("取消任务", self.request_cancel)
         self.output = button("打开下载目录", self.artifacts)
-        self.action = button("复制总审指令", self.copy_review, True)
+        self.action = button("复制验收指令", self.copy_review, True)
         self.task = add(frame("v", "task", (26, 22, 26, 20), 14),
                         add(frame("h", "meta"), self.back, self.owner, self.state, None, self.idtag),
                         self.title, (self.body, 1), add(frame("h", "buttons"), self.copy_id, None, self.output, self.cancel, self.action))
@@ -375,7 +375,7 @@ class Board(QWidget):
         self.output.setVisible(t["kind"] == "download" and bool((t.get("receipt") or {}).get("items")))
         self.cancel.setVisible(t["state"] in ("running", "queued"))
         self.action.setVisible(t["state"] in ("returned", "blocked"))
-        self.action.setText("复制排查指令" if t["state"] == "blocked" else "复制总审指令")
+        self.action.setText("复制排查指令" if t["state"] == "blocked" else "复制验收指令")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

@@ -16,8 +16,8 @@ import center,dispatch,surface,peers
 from center import DB,ENDS,OPEN
 ROOT=Path(center.__file__).resolve().parent
 ACTOR={'user':'我','codex':'Codex','hermes':'Hermes','dsh':'DSH'}
-STATES={'queued':'待接单','running':'进行中','handoff':'待接手','blocked':'需处理','done':'已完成','cancelled':'已取消'}
-ACTIONS={'retry':'重试','create':'派发','accept':'接单','block':'受阻','cancel':'取消','transfer':'转交','finish':'完成','progress':'进度更新'}
+STATES={'queued':'待接单','running':'进行中','handoff':'待接手','blocked':'需处理','done':'已返回','cancelled':'已取消'}
+ACTIONS={'approve':'已验收','return':'退回补充','correct':'更正审核','retry':'重试','create':'派发','accept':'接单','block':'受阻','cancel':'取消','transfer':'转交','finish':'完成','progress':'进度更新'}
 ACTOR.update({k:k for k in ENDS if k not in ACTOR})
 AGENTS={**{n:(n,'#48536b',PAPER) for n in ENDS},'user':('send',ACCENT,TINT)}
 STATUS={'running':('activity','#3465cc','#eaf2ff'),'done':('circle-check',GREEN,'#e4f7ee'),'blocked':('circle-alert','#c14e2e','#ffede8'),
@@ -123,7 +123,7 @@ class Tasks(QAbstractListModel):
         if not x.isValid() or x.row()>=len(self.items):return
         t=self.items[x.row()]
         if role==Qt.UserRole:return t
-        if role in (Qt.DisplayRole,Qt.ToolTipRole,Qt.AccessibleTextRole):return title(t)+' · '+ACTOR[t['owner']]+' · '+('已修复' if t.get('resolved') else STATES[t['state']])
+        if role in (Qt.DisplayRole,Qt.ToolTipRole,Qt.AccessibleTextRole):return title(t)+' · '+ACTOR[t['owner']]+' · '+('已修复' if t.get('resolved') else t.get('label',STATES[t['state']]))
     def replace(self,rows):
         self.beginResetModel();self.items=rows;self.endResetModel()
 
@@ -144,6 +144,7 @@ class Item(QStyledItemDelegate):
             p.drawText(QRect(x,y,lim,24),int(Qt.AlignVCenter|align),p.fontMetrics().elidedText(word,Qt.ElideRight,lim))
         # The visual order also follows the accessible row name.
         sym,color,bg=STATUS['done' if t.get('resolved') else t['state']]
+        if t.get('review_state')=='pending':sym,color='file-check-2',ACCENT
         icon(sym,color,17).paint(p,QRect(23,17,17,17))
         text(49,13,w-123,title(t).replace('\n',' '),14,650,INK)
         text(w-75,14,50,compact(t['updated']),12,400,MUTED,Qt.AlignRight)
@@ -157,9 +158,9 @@ class Item(QStyledItemDelegate):
         elif t.get('resolved'):
             text(138,43,w-165,'已修复  ·  '+t['project'],12,600,GREEN)
         elif t['state'] in ('queued','handoff','blocked'):
-            text(138,43,w-165,STATES[t['state']]+'  ·  '+t['project'],12,600,color)
+            text(138,43,w-165,t.get('label',STATES[t['state']])+'  ·  '+t['project'],12,600,color)
         else:
-            text(151,43,w-174,t['project'],12)
+            text(151,43,w-174,t.get('label','已返回')+'  ·  '+t['project'],12,600,ACCENT if t.get('priority',6)<6 else MUTED)
             p.setBrush(QColor('#b1b7c5'));p.setPen(Qt.NoPen);p.drawEllipse(QRect(137,54,3,3))
         if not on:
             p.setPen(QColor('#f0f1f6'));p.drawLine(25,83,w-22,83)
@@ -233,7 +234,7 @@ class Board(QWidget):
         self.watch=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.35,isolation_level=None)
         self.dv=-1;self.pickfile=surface.task_request(path);self.lastpick=self.stamp()
         self.prefs=surface.settings(path)
-        self.state='all';self.owner='';self.proj='';self.cur=None;self.tasks=[];self.projects={}
+        self.offset=0;self.request=0;self.seq=-1;self.state='all';self.owner='';self.proj='';self.cur=None;self.tasks=[];self.projects={}
         self.small=False;self.deep=False;self.ctl={};self.checked=None;self.frozen=False
         rect=QApplication.primaryScreen().availableGeometry()
         self.setMinimumSize(min(550,rect.width()-30),min(545,rect.height()-60))
@@ -293,7 +294,7 @@ class Board(QWidget):
         self.views={};self.agents={}
         def section(name):return add(box('h',(12,3,0,7)),txt(name,12,600,MUTED))
         add(self.side,section('任务视图'))
-        for k,n,sy in [('all','全部任务','inbox'),('active','未完成','clock-3'),('blocked','需要处理','circle-alert'),('done','已完成','circle-check')]:
+        for k,n,sy in [('mine','待我处理','circle-alert'),('review','待验收','file-check-2'),('active','未完成','clock-3'),('all','全部任务','inbox'),('done','历史记录','circle-check')]:
             self.views[k]=Nav(n,sy,lambda k=k:self.change('state',k))
             add(self.side,self.views[k])
         add(self.side,12,line(),12,section('执行端'))
@@ -306,7 +307,7 @@ class Board(QWidget):
         self.mode=txt('',12,400,MUTED);self.quota.setToolTip('今天发起的模型任务数，含重试。实际扣费以服务商为准。')
         self.limit=add(box('v',12,11,PAPER,10,LINE),add(box(),txt('今日模型任务',12,400,MUTED),None,self.quota),self.marks,
                        add(box('h',0,6),glyph('cpu',MUTED,14),self.mode))
-        self.studioBtn=Nav('项目工作台','layers-3',self.studio)
+        self.studioBtn=Nav('项目概览','layers-3',self.overview)
         self.auth=Nav('项目权限','shield-check',self.permissions)
         add(self.side,None,self.limit,6,self.studioBtn,self.auth)
         self.sideLine=line(True)
@@ -317,7 +318,7 @@ class Board(QWidget):
         self.refreshbtn=button('','refresh-cw',self.reload,'ghost','刷新 · F5',32)
         self.search=field('搜索任务、项目、执行端或编号')
         self.search.setToolTip('Ctrl + K')
-        self.queryTimer=QTimer(self);self.queryTimer.setSingleShot(True);self.queryTimer.timeout.connect(self.populate)
+        self.queryTimer=QTimer(self);self.queryTimer.setSingleShot(True);self.queryTimer.timeout.connect(lambda:self.populate(background=True))
         self.search.textChanged.connect(lambda *_:self.queryTimer.start(95))
         self.search.returnPressed.connect(self.enter_result)
         self.resetbtn=button('清除筛选','x',self.reset,'tint',h=28);self.resetbtn.hide()
@@ -335,7 +336,11 @@ class Board(QWidget):
         self.emptyList=txt('',14,600,MUTED)
         self.allbtn=button('查看全部任务','list-filter',self.reset)
         self.blank=add(box('v',20,12),None,add(box(),None,glyph('inbox','#a6abc5',32),None),add(box(),None,self.emptyList,None),self.allbtn,None)
-        add(self.middle,self.topList,(self.list,1),(self.blank,1))
+        self.prevbtn=button('上一页',None,lambda:self.turn(-50),'ghost')
+        self.nextbtn=button('下一页',None,lambda:self.turn(50),'ghost')
+        self.pagetxt=txt('',12,400,MUTED)
+        self.pager=add(box('h',6,3),self.prevbtn,None,self.pagetxt,None,self.nextbtn)
+        add(self.middle,self.topList,(self.list,1),(self.blank,1),self.pager)
         self.main=box('v');self.main.setMinimumWidth(360)
         self.sep=line(True)
         add(frame,self.side,self.sideLine,self.middle,self.sep,(self.main,1))
@@ -379,13 +384,21 @@ class Board(QWidget):
         self.summary=txt('',14,400,MUTED,True)
         self.emptyTitle.setAlignment(Qt.AlignCenter)
         self.summary.setAlignment(Qt.AlignCenter);self.summary.setMaximumHeight(220)
+        self.example=button('试一条离线任务','file-check-2',self.try_demo,'soft')
         self.emptyAction=button('新建任务','plus',self.create,'tint')
-        self.noitem=add(box('v',36,20),None,add(box(),None,glyph('layers',ACCENT,34),None),self.emptyTitle,self.summary,add(box(),None,self.emptyAction,None),None)
+        self.noitem=add(box('v',36,20),None,add(box(),None,glyph('layers',ACCENT,34),None),self.emptyTitle,self.summary,add(box(),None,self.emptyAction,self.example,None),None)
         add(self.main,(self.cards,1),(self.noitem,1))
         self.hint=txt('',13,600,'#fff');self.hint.setParent(self);self.hint.setStyleSheet('background:#252a40;color:white;border-radius:9px;padding:10px 17px')
         self.hint.hide();self.hidetimer=QTimer(self);self.hidetimer.setSingleShot(True);self.hidetimer.timeout.connect(self.hint.hide)
         for key,fn in [('Ctrl+K',self.focus_search),('Ctrl+F',self.focus_search),('Ctrl+N',self.create),('F5',self.reload),('Escape',self.escape)]:
             QShortcut(QKeySequence(key),self,activated=fn)
+        if self.live and not pick:
+            try:
+                import json
+                stored=json.loads((path.parent/'view08.json').read_text('utf8'))
+                if stored.get('view') in self.views:self.state=stored['view']
+                self.proj=stored.get('project','')
+            except (OSError,ValueError,AttributeError):pass
         self.refresh(pick)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll);self.timer.start(1100);self.setFocusPolicy(Qt.StrongFocus);self.setFocus()
     def notice(self,msg):
@@ -552,6 +565,10 @@ class Board(QWidget):
             self.reset(result['task']);self.notice(('已确认版本，正在复验  ·  ' if result.get('copy_mode') else '路径已更新，正在复验  ·  ')+result['task'])
         else:self.refresh();self.notice('已保留任务和工作副本，路径已更新')
         self.probe_files()
+    def overview(self):
+        from continuity import Projects
+        self.overviewDialog=Projects(self)
+        self.overviewDialog.open()
     def studio(self,key=None,index=0):
         if not any(k!='inbox' for k in self.projects):
             self.permissions()
@@ -600,18 +617,20 @@ class Board(QWidget):
                 self.lastpick=self.stamp()
                 key=self.pickfile.read_text('ascii').strip()
                 if re.fullmatch('T-[A-F0-9]{10}',key):self.reset(key);return
-            if self.watch.execute('PRAGMA data_version').fetchone()[0]!=self.dv:self.refresh()
+            if self.watch.execute('PRAGMA data_version').fetchone()[0]!=self.dv:
+                if self.watch.execute('SELECT coalesce(max(seq),0) FROM feed').fetchone()[0]!=self.seq:
+                    self.refresh(background=True)
+                else:
+                    self.dv=self.watch.execute('PRAGMA data_version').fetchone()[0]
+                    self.update_control()
             if not idle and self.cur and self.cur['task']['state']=='running':self.set_time()
             if not idle and time.monotonic()-self.lastProbe>=self.probeInterval:self.probe_files()
             if not idle:self.check_versions()
         except (OSError,ValueError,sqlite3.Error) as e:self.notice('刷新失败  '+str(e)[:60])
     def reload(self):
         self.refresh();self.probeId=None;self.probe_files();self.check_versions(True);self.notice('已刷新')
-    def refresh(self,pick=None):
-        if self.watch is None:return
-        self.dv=self.watch.execute('PRAGMA data_version').fetchone()[0]
+    def update_control(self):
         ctl=self.api('worker_status')
-        if self.live and ctl['queue'] and not ctl['paused'] and not ctl['online']:dispatch.wake(center,self.path)
         self.ctl=ctl
         running=sum(s['count'] for s in ctl['queue'] if s['status']=='running')
         waiting=sum(s['count'] for s in ctl['queue'] if s['status']=='waiting')
@@ -627,57 +646,70 @@ class Board(QWidget):
         x=min(.998,max(.001,n/max(1,limit)))
         self.marks.setStyleSheet('border-radius:2px;background:'+(f'qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8473ed,stop:{x} #8372ed,stop:{x+.001} #e8e8f1,stop:1 #e8e8f1)' if n else '#e8e8f1'))
         self.mode.setText('省内存 · 每次一单' if self.prefs['compact'] else '并行 · 每端一单')
-        cards=[]
-        while True:
-            chunk=self.api('project_list',limit=60,offset=len(cards))['projects'];cards+=chunk
-            if len(chunk)<60:break
-        self.projects={x['project']:x for x in cards}
-        rows=[]
-        while True:
-            page=self.api('task_list',state='all',limit=60,offset=len(rows))
-            rows+=page['tasks']
-            if len(rows)>=page['total'] or not page['tasks']:break
-        priority={'running':0,'queued':1,'handoff':1,'blocked':2,'done':3,'cancelled':4}
-        self.links={}
-        if any(t['state']=='blocked' for t in rows):
-            self.links=dict(self.watch.execute("""SELECT d.id,t.id FROM tasks t
-                JOIN deliveries d ON t.request_id='fix-delivery-'||d.n
-                JOIN deliveries s ON s.id=t.id AND s.status='done'
-                JOIN jobs3 j ON s.n=j.n
-                WHERE t.sender='user' AND t.state='done' AND d.status='blocked'
-                AND d.n=(SELECT MAX(n) FROM deliveries WHERE id=d.id)
-                AND json_extract(j.receipt,'$.verified_seq')=j.seq+1"""))
-        for t in rows:
-            if t['state']=='blocked' and t['id'] in self.links:t['resolved']=True
-        rows.sort(key=lambda t:3 if t.get('resolved') else priority[t['state']])
-        if not pick and self.tasks==rows and self.cur and self.checked==self.projects and self.cur['task']['state']!='blocked':
-            if self.cur['task']['state'] not in OPEN:self.display(self.cur['task']['id'])
-            return
-        self.checked=self.projects
-        for row in rows:
-            for key in ('sender','owner'):
-                name=row[key]
-                ACTOR.setdefault(name,name)
-                AGENTS.setdefault(name,('bot',MUTED,PAPER))
-        self.tasks=rows;self.populate(pick,True)
+    def refresh(self,pick=None,background=False):
+        if self.watch is None:return
+        self.dv=self.watch.execute('PRAGMA data_version').fetchone()[0]
+        self.update_control()
+        self.projects={x[0]:dict(project=x[0],title=x[1],rev=x[2]) for x in self.watch.execute(
+            'SELECT project,title,rev FROM projects WHERE archived=0 ORDER BY project')}
+        if self.proj not in self.projects:self.proj=''
+        self.populate(pick,True,background)
+
+    def turn(self,delta):
+        self.offset=max(0,self.offset+delta)
+        self.populate(auto=True,background=True)
+
     def change(self,prop,val):
         setattr(self,prop,'' if prop in ('owner','proj') and getattr(self,prop)==val else val)
-        self.go_back();self.populate()
+        self.go_back();self.populate(background=True)
     def reset(self,pick=None):
-        self.search.clear();self.queryTimer.stop();self.proj=self.owner='';self.state='all'
+        self.search.clear();self.queryTimer.stop();self.proj=self.owner='';self.state='all';self.offset=0
         if not pick:self.go_back()
         self.refresh(pick) if pick else self.populate()
-    def populate(self,pick=None,auto=False):
-        def match(t,st):
-            if t.get('resolved'):return st in ('all','done')
-            return st=='all' or st==t['state'] or st=='active' and t['state'] in OPEN
-        for k,b in self.views.items():b.update_state(self.state==k,sum(match(t,k) for t in self.tasks))
-        for k,b in self.agents.items():
-            b.update_state(self.owner==k,sum(t['owner']==k and match(t,self.state) and (not self.proj or t['project']==self.proj) for t in self.tasks))
+    def populate(self,pick=None,auto=False,background=False):
+        if not self.watch:return
+        if not auto or pick:self.offset=0
+        self.request+=1
+        request=self.request
+        args=dict(view=self.state if self.state in self.views else 'all',limit=50,offset=self.offset)
+        if self.state not in self.views:args['state']=self.state
+        if self.owner:args['owner']=self.owner
+        if self.proj:args['project']=self.proj
+        query=self.search.text().strip()[:160]
+        if query:args['search']=query
+        path=self.path
+        def fetch():
+            with center.connect(path) as c:
+                return center.inbox.page(center,c,'user',args)
+        if background:
+            from move_ui import Job
+            from PyQt5 import sip
+            def received():
+                if sip.isdeleted(self) or not self.watch or request!=self.request:return
+                if job.failure:self.notice(job.failure);return
+                self.fill(job.result,pick,auto)
+            job=Job(fetch,received)
+        else:self.fill(fetch(),pick,auto)
+    def fill(self,page,pick,auto):
+        self.seq=page['seq']
+        self.tasks=rows=page['tasks']
+        total=page['total']
+        if not rows and self.offset:
+            self.offset=0;self.populate(auto=True);return
+        if pick and not any(t['id']==pick for t in rows):
+            self.search.setText(pick);self.queryTimer.stop();self.populate();return
+        self.links={t['id']:t['resolved'] for t in rows if t['resolved']}
+        for t in rows:
+            for name in (t['owner'],t['sender']):
+                ACTOR.setdefault(name,name)
+                AGENTS.setdefault(name,('bot',MUTED,PAPER))
+        for k,b in self.views.items():b.update_state(self.state==k,page['counts'][k])
+        for k,b in self.agents.items():b.update_state(self.owner==k,page['by_owner'].get(k,0))
         self.listtitle.setText('搜索结果' if self.search.text().strip() else self.views[self.state].name if self.state in self.views else STATES[self.state])
-        q=self.search.text().strip().casefold()
-        rows=[t for t in self.tasks if match(t,self.state) and (not self.proj or self.proj==t['project']) and (not self.owner or self.owner==t['owner']) and q in (' '.join((title(t),t['title'],t['id'],t['project'],ACTOR[t['owner']]))).casefold()]
-        self.count.setText(str(len(rows)))
+        self.count.setText(str(total))
+        self.prevbtn.setEnabled(self.offset>0);self.nextbtn.setEnabled(self.offset+len(rows)<total)
+        self.pager.setVisible(total>50)
+        self.pagetxt.setText(f'{self.offset+1}–{self.offset+len(rows)} / {total}')
         self.resetbtn.setVisible(bool(self.owner or self.proj or self.state!='all'))
         chosen='  ·  '.join(v for v in (ACTOR.get(self.owner),self.proj) if v)
         chosenLabel=self.resetbtn.fontMetrics().elidedText(chosen,Qt.ElideMiddle,max(75,self.middle.width()-170))
@@ -765,7 +797,8 @@ class Board(QWidget):
         self.file.setToolTip(operation[0] or rc.get('file') or ('手动接手' if d.get('mode')=='manual' else '自动接单'))
         self.file.setText(self.file.toolTip());QTimer.singleShot(0,self.layout_title)
         sy,fg,bg=STATUS[st]
-        self.stateLabel.setText(STATES[st]+(' '+str(t['pct'])+'%' if st=='running' else ''))
+        if obj.get('review_state')=='pending':fg,bg=ACCENT,TINT
+        self.stateLabel.setText(obj.get('label',STATES[st])+(' '+str(t['pct'])+'%' if st=='running' else ''))
         self.stateLabel.setStyleSheet(f'color:{fg};background:{bg};border-radius:6px;padding:4px 9px;')
         self.route.assign(t,d,obj['events']);self.set_time()
         resolved=st=='blocked' and key in self.links
@@ -777,6 +810,9 @@ class Board(QWidget):
         self.stopbtn.setVisible(live);self.routebtn.setVisible(live);self.openbtn.setVisible(bool(self.file_for()))
         self.primary.setText('  '+('重新执行' if d.get('status')=='blocked' else '复制结果' if d.get('result') else '复制接手指令' if d.get('mode')=='manual' and live else '复制编号'))
         self.primary.setIcon(icon('rotate-cw' if d.get('status')=='blocked' else 'copy',PAPER,16))
+        if st=='done' and obj.get('review_state') in ('pending','legacy','approved'):
+            self.primary.setText('  '+('复核决定' if obj['review_state']=='approved' else '验收结果'))
+            self.primary.setIcon(icon('file-check-2',PAPER,16))
         self.primary.setAccessibleName(self.primary.text().strip())
         self.primary.setEnabled(True);self.primary.setToolTip('')
         self.reviewbtn.setVisible(operation[1] in ('pending','later'))
@@ -829,6 +865,11 @@ class Board(QWidget):
                 bar+='</tr></table>'
                 body='<p style="margin:0 0 8px;font-size:14px;color:#5047cf"><b>'+logo_html(t['owner'])+safe(ACTOR[t['owner']]+'   ·   '+stage)+'</b></p>'+bar+'<br>'+readable(content)
             else:body=(run_summary(rc.get('run'))+result_html(content)) if rc.get('run') else readable(content)
+            if t['state']=='done' and 'review_state' in o:
+                source={'model':'模型陈述','peer':'执行端报告','local':'本机执行','legacy':'历史记录'}.get(
+                    (o.get('rounds') or [{}])[0].get('source'),'执行端报告')
+                proof_state={'reported':'尚未独立核验','stale':'依据已变','reviewed':'已人工核对','passed':'测试通过','failed':'测试未通过'}.get(o['verification_state'],'等待核对')
+                body=block(source+'  ·  '+proof_state+'  ·  '+o['label'],t['criteria'])+body
             proof=rc.get('proof')
             if proof and d.get('status') in ('done','blocked'):
                 gate='命令'+('成功' if proof['exit_ok'] else '失败')+'   ·   '+proof['reason']+'   ·   '+('落盘已核对' if state=='published' and rc.get('group') else '待审核写回' if state=='pending' else '未核验最终交付')
@@ -862,6 +903,7 @@ class Board(QWidget):
             if rc.get('run',{}).get('log_sha256'):body+=block('运行日志 SHA-256',rc['run']['log_sha256'])
         else:
             body=block('任务范围',t['title']+'\n'+t['goal'])+block('验收标准',t['criteria'])
+            if o.get('goal'):body+=block('长期目标',o['goal']['title']+'\n'+o['goal']['rules'])
             if o.get('materials'):body+=block('派单材料',o['materials'])
             body+=block('项目卡   '+p['title']+'   v'+str(p['rev']),'\n'.join(filter(None,[p['brief'],p['root'],p['wiki'],p['refs']])))
         stamp=(t['id'],tab)
@@ -900,10 +942,11 @@ class Board(QWidget):
     def menu_nav(self):
         rows=[(b.name,lambda k=k:self.change('state',k),self.state==k) for k,b in self.views.items()]
         rows+=[None]+[(ACTOR[k],lambda k=k:self.change('owner',k),self.owner==k) for k in ENDS]
-        rows+=[None,('项目工作台',self.studio,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
+        rows+=[None,('项目概览',self.overview,None),('项目工作台',self.studio,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
         self.main_menu(self.navbutton,rows)
     def filters(self):
-        rows=[('所有项目',lambda:self.change('proj',''),not self.proj)]
+        from continuity import saved_filters
+        rows=[('常用筛选…',lambda:saved_filters(self),None),None,('所有项目',lambda:self.change('proj',''),not self.proj)]
         rows+=[(k,lambda k=k:self.change('proj',k),k==self.proj) for k in self.projects]
         rows+=[None,('全部状态',lambda:self.change('state','all'),self.state=='all')]
         rows+=[(n,lambda k=k:self.change('state',k),self.state==k) for k,n in STATES.items()]
@@ -917,10 +960,14 @@ class Board(QWidget):
         w=Device(self,self.path);w.open()
     def pause(self):
         with center.connect(self.path,True) as c:c.execute('UPDATE control SET paused=1-paused WHERE single=1')
+        if self.live:dispatch.wake(center,self.path)
         self.refresh()
     def primary_action(self):
         if not self.cur:return
         current=self.cur
+        if current['task']['state']=='done' and current.get('review_state') in ('pending','legacy','approved'):
+            from continuity import inspect_result
+            inspect_result(self);return
         if self.diagnosis and self.diagnosis.active and (self.diagnosis.info or {}).get('plan') and (self.tab.currentIndex()!=0 or self.plain.isChecked()):
             self.plain.setChecked(False);self.tab.setCurrentIndex(0);self.render();self.viewer.verticalScrollBar().setValue(0);return
         if self.diagnosis and self.diagnosis.act():return
@@ -944,39 +991,58 @@ class Board(QWidget):
         win.layout().addWidget(txt("今日模型任务启动次数　%s / %s"%(self.ctl['started_today'],self.ctl['daily_limit']),13,400,MUTED))
         def personal():
             subprocess.Popen([str(Path(sys.executable).with_name('pythonw.exe')),'-I','-B','-X','utf8',str(HERE.parent/'board.py')],close_fds=True)
-        win.layout().addWidget(button('打开 Codex 个人队列（HC）','terminal',personal,'ghost'))
+        from continuity import private_status
+        pending=private_status(self.path)
+        extra='' if pending is None else f' · {pending} 条待验收'
+        win.layout().addWidget(button('打开 Codex 个人队列（HC）'+extra,'terminal',personal,'ghost'))
         def save():
             surface.configure(self.path,compact=one.isChecked(),popup=two.isChecked())
             self.prefs=surface.settings(self.path);self.refresh();self.notice('已保存运行设置')
         win.finish('保存设置',save)
-    def create(self):
+    def try_demo(self):
+        import tempfile
+        folder=HERE.parents[1]/'examples'
+        sys.path.insert(0,str(folder))
+        try:
+            from continuity_demo import demonstrate
+            with tempfile.TemporaryDirectory() as tmp:
+                db=Path(tmp).resolve()/'demo.sqlite3'
+                center.init(db)
+                ident,result=demonstrate(center,db)
+            QMessageBox.information(self,'离线接力演示','Codex 派发 → DSH 转交 → Hermes 补充 → 发起端验收\n'+result+'\n使用临时演示库，未调用模型。')
+        finally:
+            sys.path.remove(str(folder))
+    def create(self,gid=None):
         from panels import Dispatch
         if not self.projects:self.permissions();return
-        w=Dispatch(self);w.open()
+        w=Dispatch(self,gid);self.dispatchDialog=w;w.open()
     def transfer(self,cancel=False):
         if not self.cur:return
-        item=self.cur;t=item['task'];kw=dict(id=t['id'],version=t['version'],rev=item['project']['rev'])
-        w=Form(self,'取消任务' if cancel else '转交任务',470)
-        from panels import card
-        w.layout().addWidget(card(t['owner'],title(t)[:50]+('…' if len(title(t))>50 else ''),ACTOR[t['owner']]+' 负责   ·   '+t['id']))
         if not cancel:
-            dest=[x for x in ENDS if x!=t['owner']]
-            from panels import agent_choice
-            field=agent_choice(dest);w.field('接收端',field)
+            from continuity import handoff
+            handoff(self);return
+        item=self.cur;t=item['task'];kw=dict(id=t['id'],version=t['version'],rev=item['project']['rev'])
+        w=Form(self,'取消任务',470)
+        from panels import card
+        w.layout().addWidget(card(t['owner'],title(t)[:50],ACTOR[t['owner']]+' 负责   ·   '+t['id']))
         note=w.fw.TextEdit();note.setAcceptRichText(False);note.setFixedHeight(100)
-        w.field('取消原因' if cancel else '已完成的内容与下一步',note)
-        w.layout().addWidget(txt('确认后停止当前轮次。独立启动的实验不受影响。'+('' if cancel else '内置端沿用接单方式，外部端手动接手。材料需重新提供。'),13,400,MUTED,True))
+        w.field('取消原因',note)
+        w.layout().addWidget(txt('确认后停止当前轮次。独立启动的实验不受影响。',13,400,MUTED,True))
         def save():
             s=note.toPlainText().strip()
             if not s:raise ValueError('请填写说明')
-            if not cancel:
-                target=dest[field.currentIndex()]
-                kw.update(to=target,next_step=s)
-                if target not in peers.BUILTINS:kw['mode']='manual'
-            self.api('task_update',**kw,action='cancel' if cancel else 'transfer',note=s);self.reset(t['id'])
-        w.finish('确认取消' if cancel else '确认转交',save)
+            self.api('task_update',**kw,action='cancel',note=s);self.reset(t['id'])
+        w.finish('确认取消',save)
     def closeEvent(self,e):
         self.timer.stop();self.queryTimer.stop()
+        if self.live:
+            import json
+            try:
+                dst=self.path.parent/'view08.json'
+                tmp=dst.with_name(uuid.uuid4().hex+'.tmp')
+                with tmp.open('x',encoding='utf8') as f:json.dump(dict(view=self.state,project=self.proj),f)
+                os.replace(tmp,dst)
+            except OSError:pass
         self.knownFolders.clear()
         if self.watch is not None:
             self.watch.close();self.watch=None
@@ -1000,7 +1066,9 @@ class Form(QDialog):
         close=self.fw.PushButton('返回');close.clicked.connect(self.reject)
         def execute():
             submit.setEnabled(False)
-            try:fn()
+            try:
+                if fn() is False:
+                    submit.setEnabled(True);return
             except (OSError,sqlite3.Error,ValueError) as e:
                 status.setText(str(e)[:135]);status.show();submit.setEnabled(True);return
             self.accept()

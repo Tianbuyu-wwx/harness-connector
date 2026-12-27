@@ -1,8 +1,13 @@
 # Run in a throwaway pwsh process. No system Python or client credentials are used.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Installer,[switch]$Hosted,[switch]$Native)
+param([Parameter(Mandatory)][string]$Installer,[switch]$Hosted,[switch]$Native,[string]$PreviousInstaller)
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path -LiteralPath $Installer).Path
+$env:HC_TEST_PREVIOUS = $null
+if ($PreviousInstaller) {
+    if ($Hosted) { throw 'Upgrade fixture is for isolated installs only' }
+    $old = (Resolve-Path -LiteralPath $PreviousInstaller).Path
+}
 $check = (Resolve-Path -LiteralPath "$PSScriptRoot/../tools/windows_smoke.py").Path
 $root = Join-Path ([IO.Path]::GetTempPath()) ('hc clean ' + [guid]::NewGuid().ToString('N').Substring(0,8))
 if ($Hosted -and ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted')) {
@@ -59,9 +64,17 @@ foreach ($file in $profiles.Keys) {
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $file))
     [IO.File]::WriteAllText($file,$profiles[$file])
 }
+if ($PreviousInstaller) {
+    Invoke-HarnessSetup $old $install
+    $baseline = @($profiles.Keys | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
+    & $python -I -B -X utf8 "$app\examples\peer_demo.py"
+    if ($LASTEXITCODE) { throw 'Previous version fixture failed' }
+    $env:HC_TEST_PREVIOUS = 'yes'
+}
 Invoke-HarnessSetup $exe $install
 $first = @($profiles.Keys | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
 Invoke-HarnessSetup $exe $install
+if ($PreviousInstaller -and (Compare-Object $baseline $first)) { throw 'Upgrade changed a profile' }
 $second = @($profiles.Keys | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash })
 if (Compare-Object $first $second) { throw 'Reinstallation changed the profiles' }
 Write-Output 'Offline installation and idempotent reinstall passed'

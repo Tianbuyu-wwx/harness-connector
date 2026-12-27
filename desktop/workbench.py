@@ -7,7 +7,12 @@ sys.path[:0]=[str(HOME.parent/'workbench'),str(HOME.parent),str(HOME/'ui4')]
 import center
 
 if __name__=='__main__':
-    center.bootstrap()
+    try:
+        center.bootstrap()
+    except (OSError,ValueError,center.sqlite3.Error) as exc:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None,'任务库暂不可用，请先保留原目录和备份。\n'+str(exc)[:220],'三端工作台',16)
+        sys.exit(1)
     if len(sys.argv)>1 and sys.argv[1] in ('--permissions','--device','--new','--transfer','--cancel'):
         import view
         from panels import standalone

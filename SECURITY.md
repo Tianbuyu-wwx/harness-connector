@@ -9,3 +9,7 @@
 - 个人队列中登记的脚本在用户权限下运行，可以读写主机和访问网络。只允许已检查的可信脚本与依赖，入口摘要不覆盖依赖。不要登记来自模型或不可信项目的命令。不要把密钥作为命令参数。日志尾部仅做有限遮盖。取消不会撤销已发生的副作用，外部监测不会终止被观察作业。
 - 下载仅限有权获取的公开直链。审核来源后手工批准，禁止内部地址、带凭据链接和受限资源。缓存不执行下载内容。PDF 基础格式检查无法验证学术内容。
 - 只提交白名单文件。报告问题请提供最小合成复现，通过仓库的私密安全报告渠道联系维护者，不在公开 issue 中粘贴私人配置或完整日志。
+
+## Shared reviews and local decisions (0.8)
+
+The local CLI and desktop act as the signed-in operating system user. Do not expose local.py as a remote tool. Schema guards only prevent incompatible writes. They do not authenticate callers with access to the machine. Close earlier processes before upgrading. Protect migration snapshots as you would the original data. Treat project notes, handoff material and test output as untrusted content. A review does not issue a grant or certify a model statement as a local test.

@@ -57,6 +57,29 @@ class WorkbenchDesktop(unittest.TestCase):
                     board.refresh()
                     self.assertEqual(board.cur["task"]["version"], version + 1)
                 self.assertEqual(board.cur["delivery"]["result"], "Checked")
+                import continuity
+                from PyQt5.QtWidgets import QLineEdit, QPlainTextEdit, QPushButton
+                board.primary_action()
+                dialog = board.reviewDialog
+                for entry in dialog.findChildren(QLineEdit):
+                    entry.setText("Checked six rows")
+                for entry in dialog.findChildren(QPlainTextEdit):
+                    if not entry.isReadOnly():
+                        entry.setPlainText("Count verified")
+                next(b for b in dialog.findChildren(QPushButton) if b.text()=="确认决定").click()
+                self.assertEqual(board.cur["review_state"], "approved")
+                board.overview()
+                overview = board.overviewDialog
+                overview.edit_goal(True)
+                form = overview.findChildren(view.Form)[-1]
+                form.findChildren(continuity.QComboBox)[0].setCurrentIndex(1)
+                next(b for b in form.findChildren(QPushButton) if b.text()=="应用模板").click()
+                next(b for b in form.findChildren(QPushButton) if b.text()=="保存目标").click()
+                self.assertEqual(overview.g["title"], "核对两批文献")
+                summary=continuity.anonymous(overview.api("project_resume"))
+                self.assertNotIn("文献",summary)
+                self.assertNotIn(task["id"],summary)
+                overview.reject()
                 self.assertFalse(board.grab().isNull())
                 board.resize(600, 560)
                 QTest.qWait(50)
@@ -75,12 +98,13 @@ class WorkbenchDesktop(unittest.TestCase):
                 probe.agentButtons[m.ENDS.index("hermes")].click()
                 probe.auto.setChecked(True)
                 probe.goal.setPlainText("Quota test")
-                with patch("peers.preflight", side_effect=ValueError("hold")):
+                with patch("panels.ask", return_value=True) as preview, patch("peers.preflight", side_effect=ValueError("hold")):
                     probe.send.click()
                     for _ in range(50):
                         QTest.qWait(25)
                         if not probe.pending:
                             break
+                    preview.assert_called_once()
                     self.assertIn("hold", probe.note.text())
                     self.assertTrue(probe.send.isEnabled())
                     self.assertEqual(len(board.tasks), 1)

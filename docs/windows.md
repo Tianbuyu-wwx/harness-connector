@@ -1,5 +1,7 @@
 # Windows 一键安装
 
+升级旧安装前请先[备份和核对任务状态](continuity.md)。关闭正在使用旧版的工作台、工作进程和客户端再安装。
+
 从[正式发行页](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest)下载文件名以 `windows-x64.exe` 结尾的安装器。适用 Windows 10 和 11 x64。程序未使用代码签名，下载后可用 `Get-FileHash` 与同一版本的 `SHA256SUMS` 对照。遵循本机安全策略。
 
 **安装和使用**

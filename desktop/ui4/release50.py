@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """UI-only grouped publication. Intent survives interruption; the destination never trusts history paths."""
+import review
 import json,os,time,tempfile,sqlite3,uuid
 from pathlib import Path
 import center as m,project_ops as ops,relocate as r,proof50,dispatch
@@ -114,17 +115,24 @@ def apply(db,plan):
         assert_fresh(c,plan);_table(c)
         for x in plan['rows']:check(disk(g,x['path'])==x['original'],'目标文件已变化，请重新合并 '+x['path'])
         if undo:
+            reviewed={x[0] for x in c.execute('SELECT id FROM published_tasks WHERE release=?',(plan['rec']['id'],))}
+            reviewed.add(plan['rec']['task'])
             idx=plan['rec']['id']
             c.execute("UPDATE releases50 SET state='undoing' WHERE id=?",(idx,))
         else:
             changed=modified(plan['rows'])
             check(changed and plan['cert'] and all(x['editable'] for x in changed),'请先在当前版本通过完整测试')
+            reviewed=review.require_approved(c,g,plan['cert'])
             idx=uuid.uuid4().hex
+            c.executemany('INSERT INTO published_tasks VALUES(?,?)',[(idx,t) for t in reviewed])
             c.execute('INSERT INTO releases50 VALUES(?,?,?,?,?,?,?)',(idx,g['gid'],g['seq'],m.pack(plan['ident']),'writing',m.now(),plan['cert']['id']))
             c.executemany('INSERT INTO parts50 VALUES(?,?,?,?)',[(idx,x['path'],x['original'],x['current']) for x in changed])
     try:
         with m.connect(db,True) as c:
             check(not r._busy(c,key) and r.signature(*r.active(c,key))==plan['seal'][0],r.STALE)
+            if not undo:
+                cert=proof50.approval(c,g,{x['path']:x['current'] for x in plan['rows']})
+                check(cert==plan['cert'] and review.require_approved(c,g,cert)==reviewed,r.STALE)
             rec=last(c,g['gid'])
             check(rec and rec['id']==idx and rec['state']==('undoing' if undo else 'writing'),r.STALE)
             parts=entries(c,rec)
@@ -146,6 +154,7 @@ def apply(db,plan):
             check(all(disk(g,k)==v for k,v in saved.items()),'写回后内容与整组清单不一致')
             if undo:c.execute('UPDATE grants3 SET seq=seq+1 WHERE gid=?',(g['gid'],))
             c.execute('UPDATE releases50 SET state=? WHERE id=?',('undone' if undo else 'done',idx))
+            review.publication(c,reviewed,'undone' if undo else 'published')
             ops.record(c,g['gid'],'user','undo_group' if undo else 'publish_group',idx)
     except BaseException:
         _restore(db,key,idx)
