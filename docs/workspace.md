@@ -95,3 +95,11 @@ Start in the composer. Paste two tab-separated lists or drop local UTF-8 text fi
 选择自动或省钱优先。第一行写「对比」或「去重」，下面粘贴两列编号。输入「继续上次」「打开最近成果」「运行检查」试用本机动作。成果展示校验结果，普通文本预览前 16 KiB，不执行文件。运行检查只接受本项目唯一获准的固定命令，多个命令请用完整表单。普通文字按近期发现和未结工作建议手动接收端，写「交给 Hermes」可指定。切换至手动派单可固定接收端。首页不调用模型，完整表单的自动模型任务可能产生费用。
 
 Choose a local shortcut or a manual recipient. Compare two lists, inspect accepted artifacts and run a previously approved offline check. No inference is used for routing.
+
+## 1.3.0
+
+原聊天查进度和结果，手动交接一次确认。
+
+在当前聊天说「继续刚才的任务」或「把这份结果交给 Hermes 补来源」。宿主需要提供本轮对话已有的任务编号、原请求号或项目。多项按标题选，工作台不读取聊天记录。task_context 返回 transfer 时确认预览后调用 task_update，返回 revise 时确认后调用 task_review。待审普通结果可原编号转给另一端，历史材料不自动追加。桌面点「转交」预览，支持的本机程序可打开，其他端复制接手指令后自行粘贴发送。等待人工接手不计为已执行。
+
+Use task_context with a task ID, an original request ID or a project to resume in any participating client. Confirm a preview before transferring an open task or returning a reported result to a different peer. Manual queues never send chat messages.

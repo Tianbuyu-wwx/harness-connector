@@ -388,9 +388,11 @@ class Board(QWidget):
         self.primary=button('复制结果','copy',self.primary_action,'primary')
         self.openbtn=button('打开回执','file-text',self.open_file,'soft','打开本机保存的文本回执')
         self.reviewbtn=button('审核改动','file-check-2',self.review,'tint','查看当前项目工作副本与原文件的差异')
-        self.routebtn=button('转交','arrow-right',self.transfer)
+        self.routebtn=button('转交','arrow-right',self.relay)
+        self.hostbtn=button('打开接收端',None,self.open_host,'soft','复制接手指令。没有桌面入口时只复制。')
+        self.hostbtn.hide()
         self.stopbtn=button('取消任务',None,lambda:self.transfer(True),'alert')
-        self.buttons=add(box('h',(26,14,26,15),9),(self.saveinfo,1),self.stopbtn,self.routebtn,self.reviewbtn,self.openbtn,self.primary)
+        self.buttons=add(box('h',(26,14,26,15),9),(self.saveinfo,1),self.stopbtn,self.routebtn,self.hostbtn,self.reviewbtn,self.openbtn,self.primary)
         self.cards=add(box('v'),self.detailhead,line(),(self.body,1),line(),self.buttons)
         self.emptyTitle=txt('选一条任务查看详情',17,600,INK,True)
         self.summary=txt('',14,400,MUTED,True)
@@ -421,6 +423,7 @@ class Board(QWidget):
         if not self.moveBar.isHidden():self.show_move(self.moveLabel.toolTip())
         if not self.copyBar.isHidden():self.fit_copy()
         self.versionsBtn.setVisible(w>=710)
+        self.hostbtn.setVisible(bool(getattr(self,"can_open_host",False) and w>=1120))
         self.small=w<815
         self.side.setVisible(w>=1070);self.sideLine.setVisible(w>=1070)
         self.layout_title()
@@ -822,7 +825,9 @@ class Board(QWidget):
             self.route.seq[-1]=(*STATUS['blocked'],'原测试失败',d.get('ended'));self.route.update()
             self.route.setAccessibleName('原测试失败，后续修复已通过')
         live=st in OPEN and not resolved
-        self.stopbtn.setVisible(live);self.routebtn.setVisible(live);self.openbtn.setVisible(bool(self.file_for()))
+        self.can_open_host=live and d.get("mode")=="manual" and st in ("queued","handoff")
+        self.hostbtn.setVisible(self.can_open_host and self.width()>=1120)
+        self.stopbtn.setVisible(live);self.routebtn.setVisible(live or (st=='done' and obj.get('review_state')=='pending' and not obj.get('goal_id') and not obj.get('project_receipt') and not obj.get('obsolete')));self.openbtn.setVisible(bool(self.file_for()))
         self.primary.setText('  '+('重新执行' if d.get('status')=='blocked' else '复制结果' if d.get('result') else '复制接手指令' if d.get('mode')=='manual' and live else '复制编号'))
         self.primary.setIcon(icon('rotate-cw' if d.get('status')=='blocked' else 'copy',PAPER,16))
         if st=='done' and obj.get('review_state') in ('pending','legacy','approved'):
@@ -933,11 +938,20 @@ class Board(QWidget):
         if d.get('written') and re.fullmatch('T-[A-F0-9]{10}',k) and type(d.get('epoch')) is int:
             file=self.path.parent/'results'/(k+'-'+str(d['epoch'])+'.txt')
             if file.resolve()==file and file.is_file():return file
+    def open_host(self):
+        from relay_ui import open_receiver
+        open_receiver(self)
+    def relay(self):
+        from relay_ui import relay
+        if self.cur:relay(self)
     def copy(self,ident=False):
         if not self.cur:return
         d=self.cur.get('delivery') or {};t=self.cur['task']
         word='编号' if ident else '结果' if d.get('result') else '接手指令' if t['state'] in OPEN and d.get('mode')=='manual' else '编号'
-        s={'编号':t['id'],'结果':d.get('result'),'接手指令':f"用 harness_workbench 查看并接续 {t['id']}。仅在负责端为 {ACTOR[t['owner']]} 且与你一致时接手，先核对项目背景、任务权限和历史。避免重复执行，按实际结果更新进度和证据。"}[word]
+        s=d.get('result') if word=='结果' else t['id']
+        if word=='接手指令':
+            from relay_ui import phrase
+            s=phrase(t)
         QApplication.clipboard().setText(s);self.notice('已复制'+word)
     def open_file(self):
         f=self.file_for()

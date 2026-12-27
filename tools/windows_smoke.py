@@ -135,9 +135,13 @@ def check():
     for a, b in itertools.permutations(("opencode","codex","dsh","hermes"), 2):
         t = rpc(clients[a], "task_create", dict(project="inbox", rev=1, to=b, mode="manual",
                 title="Index", goal="Deduplicate", criteria="Count"))["task"]
+        ctx = rpc(clients[b], "task_context", dict(id=t["id"]))
+        assert ctx["accept"]["id"] == t["id"] and ctx["owner"] == b
         for action in ("accept","finish"):
             t = rpc(clients[b], "task_update", dict(id=t["id"], rev=1, version=t["version"],
                     action=action, note="Checked", evidence="P03 repeated"))["task"]
+        ctx = rpc(clients[a], "task_context", dict(id=t["id"]))
+        assert ctx["result"] == "Checked" and ctx["evidence"] == "P03 repeated"
         receipt = rpc(clients[a], "task_wait", dict(id=t["id"], seconds=0))
         rpc(clients[a], "task_review", dict(id=t["id"], rev=1, version=t["version"], round=receipt["round"],
             decision="approve", checks="Duplicate confirmed", note="Checked", request_id="matrix-"+t["id"]))

@@ -60,6 +60,17 @@ assert w.editor.toPlainText()=="Original draft"
 w.go.click()
 w.go.click()
 assert board.cur['task']['state']=='queued' and board.api('task_list',view='all')['total']==1
+from PyQt5.QtWidgets import QPushButton
+task=board.cur["task"]
+board.routebtn.click()
+QTest.qWait(75)
+dlg=board.relayDialog
+assert dlg.args and dlg.args['version']==task['version']
+next(b for b in dlg.findChildren(QPushButton) if b.text()=='确认转交').click()
+QTest.qWait(90)
+assert board.cur['task']['id']==task['id'] and board.cur['task']['owner']!=task['owner']
+board.primary.click()
+assert task['id'] in app.clipboard().text() and "task_context" in app.clipboard().text()
 assert board.api('worker_status')['started_today']==0
 board.close()
 """],cwd=root,env=dict(os.environ,HC_HOME=tmp,QT_QPA_PLATFORM='offscreen'),check=True,timeout=35)

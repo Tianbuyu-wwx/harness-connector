@@ -54,6 +54,7 @@ def queue(m,c,t,a,actor,prior=None):
     if set(a).intersection(ops.KEYS):
         ops.build(m,c,t,{**a,'mode':mode},n,actor)
 def call_locked(m,c,actor,name,a):
+    if name=='task_context':return m.work_context.resolve(m,c,actor,a)
     if name=='task_link_goal':return review.link(m,c,actor,a)
     if name=='task_review':return review.decide(m,c,actor,a)
     if name=='task_handoff_preview':return review.preview(m,c,actor,a)

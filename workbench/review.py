@@ -23,7 +23,7 @@ def install(m):
     common=dict(id=m.ID,version=m.number(),rev=m.number())
     m.TOOLS['task_review']=m.spec('指定 round=delivery.n 逐项验收。checks 每行一项核对依据，return 退回补充，不会自动调用模型。',
         dict(**common,round=m.number(),decision=m.choice(['approve','return','correct']),note=text(1200),
-             checks=text(4800),request_id=text(100)),'id version rev round decision note request_id',True)
+             checks=text(4800),request_id=text(100),to=m.choice(m.ENDS),preview=text(64)),'id version rev round decision note request_id',True)
     m.TOOLS['task_handoff_preview']=m.spec('只读预览交接材料与版本。转交时携带返回的 preview 和相同字段。',
         dict(**common,to=m.choice(m.ENDS),mode=m.choice(['manual','auto']),materials=text(18000),
              note=text(1800),next_step=text(1200),evidence=text(1600)),
@@ -239,6 +239,11 @@ def decide(m,c,actor,a):
            (s['verdict']=='approved' and decision=='correct')),'此轮无需审核')
     n=s['latest']
     checks=a.get('checks','')
+    if 'to' in a or 'preview' in a:
+        m.good(decision=='return' and 'to' in a and 'preview' in a,'指定接收端前请先用 task_context 预览')
+        fields=m.work_context.return_scope(m,c,t,actor,a['to'],a['note'])
+        common={k:a[k] for k in ('id','version','rev')}
+        m.good(a['preview']==digest([actor,fields,common,n]),'交接范围已变化，请重新预览')
     if decision=='approve':
         current=not s['obsolete'] and not journal.expired(c,n)
         m.good(t['context_rev']==a['rev'] and (current or
@@ -262,6 +267,8 @@ def decide(m,c,actor,a):
         c.execute("""UPDATE tasks SET state='handoff',pct=0,version=version+1,note='退回补充',
              next_step=?,evidence='',context_rev=?,updated=? WHERE id=?""",(a['note'],a['rev'],m.now(),i))
         c.execute("UPDATE scope SET obsolete='' WHERE id=?",(i,))
+        if 'to' in a:
+            c.execute("UPDATE tasks SET owner=?,evidence=? WHERE id=?",(a['to'],t['evidence'],i))
         dispatch.queue(m,c,m.task(c,i),dict(mode='manual'),actor)
     else:
         c.execute("UPDATE tasks SET version=version+1,updated=? WHERE id=?",(m.now(),i))

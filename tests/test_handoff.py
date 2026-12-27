@@ -33,10 +33,26 @@ def exercise():
         t=m.call(who,"task_update",dict(id=key,version=t["version"],rev=1,action=action,
                                          note="C repeated",**values))["task"]
 
+    def reject(fn):
+        try:
+            fn()
+        except m.Fault:
+            return
+        raise AssertionError("Unexpected success")
+
+    assert not m.call("sixth","task_context",dict(id=key))["matched"]
+    assert not m.call("user","task_context",dict(project="inbox",search="Other"))["matched"]
+    assert m.call("opencode","task_context",dict(id=key))["accept"]["version"]==t["version"]
     for who,dest in [("opencode","codex"),("codex","hermes"),("hermes","dsh")]:
         update(who,"accept")
         prior=t["version"]
-        update(who,"transfer",to=dest,next_step="Check result")
+        args=dict(id=key,to=dest,next_step="Check result")
+        data=m.call(who,"task_context",args)
+        assert "A B C" not in str(data) and data["receiver"]["goal"]=="Deduplicate"
+        change=data["transfer"]
+        reject(lambda:m.call(who,"task_update",dict(change,next_step="Unseen")))
+        t=m.call(who,"task_update",change)["task"]
+        reject(lambda:m.call(who,"task_update",change))
         result=m.call(dest,"task_get",dict(id=key))
         assert not result.get("materials") and result["task"]["owner"]==dest
         try:
@@ -52,6 +68,24 @@ def exercise():
         receipt=m.call("user","task_wait",dict(id=key,seconds=0))
         t=m.call("user","task_review",dict(id=key,rev=1,version=t["version"],round=receipt["round"],
             request_id=decision,decision=decision,note="Compare both lists",checks="Verified five unique rows"))["task"]
+    t2=m.call("codex","task_create",dict(project="inbox",rev=1,to="opencode",mode="manual",
+              title="Second",request_id="second",goal="Collect",criteria="Two refs",materials="Hidden input"))["task"]
+    assert len(m.call("user","task_context",dict(project="inbox"))["choices"])==2
+    assert m.call("codex","task_context",dict(request_id="second"))["id"]==t2["id"]
+    assert not m.call("user","task_context",dict(request_id="second"))["matched"]
+    for step in ("accept","finish"):
+        t2=m.call("opencode","task_update",dict(action=step,id=t2["id"],rev=1,version=t2["version"],
+                   note="Report",evidence="One reference"))["task"]
+    query=dict(id=t2["id"],to="hermes",next_step="Add a second reference")
+    reject(lambda:m.call("opencode","task_context",query))
+    ctx=m.call("codex","task_context",query)
+    assert ctx["result"]=="Report" and "Hidden input" not in str(ctx)
+    revise=ctx["revise"]
+    reject(lambda:m.call("codex","task_review",dict(revise,to="dsh")))
+    sent=m.call("codex","task_review",revise)
+    assert sent["task"]["owner"]=="hermes" and sent["task"]["id"]==t2["id"]
+    assert m.call("codex","task_review",revise)["reused"]
+    assert m.call("hermes","task_context",dict(id=t2["id"]))["next_step"]==query["next_step"]
     file=Path.cwd()/"result.csv"
     file.write_bytes(b"id\nA\nB\nC\nD\nE")
     with m.connect(write=True) as c:

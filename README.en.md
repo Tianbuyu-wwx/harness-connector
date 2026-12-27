@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.2.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.3.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 [Workbench guide](docs/workspace.md) · [1.0 compatibility and recovery](docs/compatibility.md#english) · [Technical validation](docs/validation.md#english)
 
@@ -20,7 +20,7 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ## Quick start
 
-**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.2.0/Harness-Connector-1.2.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.2.0/SHA256SUMS)
+**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.3.0/Harness-Connector-1.3.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.3.0/SHA256SUMS)
 
 1. On Windows 10 or 11, open the EXE and click **Install**. The per-user installer includes a private Python runtime and desktop libraries. It works offline. The installer is unsigned. Verify the source and checksum before running it.
 2. Check 更多 → 连接管理 and reopen configured clients. Local list processing works without a client.

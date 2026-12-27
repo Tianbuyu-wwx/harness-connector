@@ -1,5 +1,10 @@
 # Changes
 
+## 1.3.0
+
+- 原聊天查进度和结果，手动交接一次确认。
+- Use task_context with a task ID, an original request ID or a project to resume in any participating client. Confirm a preview before transferring an open task or returning a reported result to a different peer. Manual queues never send chat messages.
+
 ## 1.2.0
 
 - 首页支持本地规则选路、列表对比、打开最近成果、接续任务与运行已批准的本机检查。
