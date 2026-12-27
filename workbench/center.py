@@ -258,18 +258,18 @@ def serve(actor,path):
                                 params=dict(progressToken=token,progress=t['version'],message=f"{t['owner']} · {t['state']} · {t['pct']}%"))),flush=True)
                     if name=='task_wait':
                         validate(name,args)
-                        response=dispatch.wait(sys.modules[__name__],path,args,progress)
+                        response=dispatch.wait(sys.modules[__name__],path,args,progress,actor)
                     else:response=call(actor,name,args,path)
                     if name in ('task_create','task_retry','task_update') and (response.get('delivery') or {}).get('status') in ('waiting','running'):
                         ident=response['task']['id']
-                        receipt=dispatch.wait(sys.modules[__name__],path,dict(id=ident,seconds=18),progress)
+                        receipt=dispatch.wait(sys.modules[__name__],path,dict(id=ident,seconds=18),progress,actor)
                         latest=call(actor,'task_get',dict(id=ident),path)
                         response.update(task=latest['task'],delivery=latest['delivery'],pending=receipt['pending'],paused=receipt['paused'])
                         if receipt['pending']:
                             response['next_call']={'name':'task_wait','arguments':{'id':ident,'seconds':20}}
                     payload=pack(response)
                     failed=False
-                except Fault as ex:payload,failed=pack(dict(error=str(ex))),True
+                except (Fault,ValueError) as ex:payload,failed=pack(dict(error=str(ex))),True
                 except Exception as ex:payload,failed=pack(dict(error=type(ex).__name__+'，请检查本地任务库或请求格式')),True
                 result=dict(content=[dict(type='text',text=payload)],isError=failed)
             else:raise KeyError

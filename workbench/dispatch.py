@@ -148,11 +148,12 @@ def wake(m,path,force=False):
         import threading
         threading.Thread(target=proc.wait,daemon=True).start()
     except (OSError,m.sqlite3.Error):return
-def wait(m,path,a,progress=None):
+def wait(m,path,a,progress=None,actor="user"):
     deadline=time.monotonic()+a.get('seconds',20)
     seen=None
     while True:
         with m.connect(path) as c:
+            peers.check_active(c,actor,{})
             t=m.task(c,a['id'])
             d=last(c,a['id'])
             s=status(m,c)
@@ -168,9 +169,10 @@ def wait(m,path,a,progress=None):
         if not s['online']:wake(m,path)
         time.sleep(min(1.4,max(.05,deadline-time.monotonic())))
 def invoke(m,actor,name,a,path):
-    if name=='task_wait':return wait(m,path,a)
+    if name=='task_wait':return wait(m,path,a,actor=actor)
     if name=='task_create':
         with m.connect(path,True) as c:
+            peers.check_active(c,actor,a)
             found=review.existing(m,c,actor,a)
             if found:
                 return dict(**found,delivery=visible(last(c,found['task']['id'])))

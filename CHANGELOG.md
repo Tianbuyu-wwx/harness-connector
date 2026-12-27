@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.0-rc.1
+
+- 首个候选版冻结任务状态、回执轮次、接口兼容范围与安装恢复流程。修复停用端仍可查询等待结果的问题。
+- First release candidate. Freeze task and review semantics, the compatibility matrix and recovery steps. Recheck disabled peers on waits and repeated submissions. Technical preview only.
+
 ## 0.15.0
 
 - 更新与恢复页支持稳定版检查、离线验包、本机一致性备份、试迁移、恢复到新目录、历史迁移和脱敏诊断。

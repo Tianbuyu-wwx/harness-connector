@@ -55,3 +55,11 @@ Select a local file or shallow directory. Recheck evidence and compare revisions
 左上菜单打开「更新与恢复」。退出其他端、结束自动任务，保存本机快照。快照包含敏感配置，仅限本人保管。程序检查空间与数据库、试迁移并核对文件摘要。通过 GitHub 查看稳定版，或用独立取得的摘要核对离线 EXE。关闭程序后手动安装，重启各端并逐端测试。需要回退时使用原版本配套快照，先保留升级后的新库。恢复副本暂停接单并撤销工程授权，不覆盖原库和客户端配置。换机只在本机历史中选择记录、核对导出字段，另一台机器导入本机归档。请人工检查自由文本是否含隐私。
 
 Validate the installer against an independently obtained SHA-256 digest. Local snapshots may contain credentials. Restore into a new paused directory. Transfer selected records only. There is no code signing or unattended installation.
+
+## 1.0.0-rc.1
+
+首个候选版冻结任务状态、回执轮次、接口兼容范围与安装恢复流程。修复停用端仍可查询等待结果的问题。
+
+新增单独启用 OpenCode 的端到端测试，关闭其余三个身份，由本机用户派发、OpenCode 协议入口接单和返回、本机用户验收。重新登记后原请求仍指向原编号。详见 [兼容范围与恢复手册](compatibility.md)。此版为预发布，未做真人试用。
+
+First release candidate. Freeze task and review semantics, the compatibility matrix and recovery steps. Recheck disabled peers on waits and repeated submissions. Technical preview only.
