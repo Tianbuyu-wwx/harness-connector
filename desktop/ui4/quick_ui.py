@@ -29,7 +29,10 @@ class Input(QPlainTextEdit):
         self.setFixedHeight(105)
 
     def keyPressEvent(self, event):
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and event.modifiers() == Qt.ControlModifier:
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter) and event.modifiers()==(Qt.ControlModifier|Qt.ShiftModifier):
+            if not event.isAutoRepeat() and self.page.plan and self.page.plan[0]=="manual":
+                self.page.submit(copy_phrase=True)
+        elif event.key() in (Qt.Key_Return, Qt.Key_Enter) and event.modifiers() == Qt.ControlModifier:
             if not event.isAutoRepeat():
                 self.page.go.click()
         else:
@@ -68,7 +71,7 @@ class Start(QWidget):
         mark.setPixmap(QIcon(str(Path(__file__).with_name("mark.svg"))).pixmap(30, 30))
         self.more = button("更多", "chevron-down", self.menu, "ghost")
         head = add(box("h", (24, 0, 20, 0), 10, PAPER), mark, txt("协作工作台", 18, 700), None,
-                   button("任务列表", "layers-3", board.task_board, "ghost"), self.more)
+                   button("连接", "cpu", board.connections, "ghost"), button("任务列表", "layers-3", board.task_board, "ghost"), self.more)
         head.setFixedHeight(62)
         outer.addWidget(head)
         outer.addWidget(line())
@@ -124,7 +127,7 @@ class Start(QWidget):
         self.detail = QPlainTextEdit()
         self.detail.setReadOnly(True)
         self.detail.setStyleSheet("border:none;background:#f7f8fc;padding:6px")
-        self.detail.setFixedHeight(165)
+        self.detail.setFixedHeight(205)
         self.results = add(box("v", 16, 9, PAPER, 12, LINE), self.summary, self.detail,
             add(box("h", 0, 8), self.copy_btn, self.save_btn, None, button("收起", None, self.hide_output, "ghost")))
         self.results.hide()
@@ -268,6 +271,7 @@ class Start(QWidget):
                     tip = "手动接手，不启动模型。"+why
                     if self.mode.currentData()=="saving":
                         tip = "省钱优先 · 已禁止自动模型调用，手动接手后请另核对费用。"
+                    tip+="  Ctrl+Shift+Enter 同时复制接手指令。"
                 elif action=="run":
                     label = "运行本机检查"
                     tip = "断网副本 · "+ACTOR[key]+" · "+why[2]+"，仅执行已批准命令。"
@@ -398,7 +402,7 @@ class Start(QWidget):
             except OSError as exc:
                 self.error(str(exc))
 
-    def submit(self):
+    def submit(self,checked=False,*,copy_phrase=False):
         if self.busy or not self.go.isEnabled():
             return
         self.busy = True
@@ -472,7 +476,11 @@ class Start(QWidget):
                                     criteria="返回具体结果、核验依据和未验证项。", request_id=self.nonce)
             self.editor.clear()
             self.open_task(result["task"]["id"])
-            self.board.notice("请查看本机检查状态" if action=="run" else "等待手动接单，未启动模型")
+            if copy_phrase and action=="manual" and self.board.cur and self.board.cur["task"]["id"]==result["task"]["id"]:
+                self.board.copy()
+                self.board.notice("已复制接手指令，等待人工接手")
+            else:
+                self.board.notice("请查看本机检查状态" if action=="run" else "等待手动接单，未启动模型")
         except (OSError, ValueError, sqlite3.Error, m.Fault) as exc:
             self.error(str(exc))
         finally:
@@ -497,7 +505,7 @@ class Start(QWidget):
         if not latest:
             add(self.items, txt("从这里开始", 14, 600),
                 add(box("h", 0, 8), button("核对两批编号", "layers-3", self.example),
-                    button("连接客户端", "cpu", self.board.connections), None))
+                    button("更新与恢复", "rotate-cw", self.board.recovery), None))
             return
         groups = [("继续上次", [self.board.api("task_get", id=latest[0])["task"]]),
                   ("等你决定", self.board.api("task_list", view="review", limit=3)["tasks"]),
@@ -521,7 +529,25 @@ class Start(QWidget):
                 contents = add(box("h", (14,0,14,0), 9, PAPER, 10, LINE), glyph(row["owner"]), (b,1),
                                txt(label[:12], 13, 400, MUTED), txt(status,13,500,ACCENT), txt(compact(row["updated"]),12,400,MUTED))
                 b.setStyleSheet("QPushButton{border:none;text-align:left;background:white;color:#222842} QPushButton:hover,QPushButton:focus{color:#5549d1}")
+                if row["state"] in ("queued","handoff","running","done"):
+                    details=self.board.api("task_get",id=row["id"])
+                    mode=(details.get("delivery") or {}).get("mode")
+                    easy=details.get("can_adopt") and details.get("review_state")=="pending"
+                    if easy or (mode=="manual" and row["state"] in m.OPEN):
+                        action="让它补充" if easy else "转交"
+                        contents.layout().addWidget(button(action,None,
+                            lambda key=row["id"],ver=details["task"]["version"],revise=easy:self.resume_action(key,ver,revise),"tint",h=30))
                 add(self.items, contents)
+
+    def resume_action(self,key,version,revise):
+        self.open_task(key)
+        if not self.board.cur or self.board.cur["task"]["id"]!=key or self.board.cur["task"]["version"]!=version:
+            self.board.notice("任务已变化，请核对最新内容")
+            return
+        if revise:
+            if self.board.cur.get("can_adopt") and self.board.cur.get("review_state")=="pending":
+                self.board.revisebtn.click()
+        else:self.board.relay()
 
     def example(self):
         if not self.editor.toPlainText() and not self.files:

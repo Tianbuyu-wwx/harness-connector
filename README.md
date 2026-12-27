@@ -4,13 +4,13 @@
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.4.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.5.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **从一个客户端开始，在同一张任务板上接续工作。** 支持 Codex、Hermes、DeepSeek Harness（DSH）和 OpenCode 的手动协作。 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
 例如，DSH 发现文献导入测试失败，Codex 核对影响后转交 Hermes 整理回归清单。打开这条任务，就能看到谁在处理、已经查了什么、下一步还要做什么。
 
-![工作台显示 DSH 返回的文献去重结果，处于待验收状态，右侧可检查条件及执行端报告](docs/images/workbench-v100.png)
+![粘贴两列后显示唯一编号、重复项和来源行](docs/images/workbench-v150.png)
 
 **快速开始**　打开后直接输入要求，或粘贴两列编号在本机去重。任务板、模板和完整表单仍可用。
 
@@ -20,10 +20,10 @@
 
 ## 开始
 
-**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.4.0/Harness-Connector-1.4.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.4.0/SHA256SUMS)
+**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.5.0/Harness-Connector-1.5.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.5.0/SHA256SUMS)
 
 1. 在 Windows 10 或 11 双击 EXE，点 **安装并打开**。内置 Python 和桌面依赖，支持离线安装，仅安装到当前用户。安装包尚未签名，请核对下载来源和 SHA-256。
-2. 在「更多 → 连接管理」核对接入，重新打开已配置的客户端。也可直接使用本机去重。
+2. 点「连接」，核对检测到的客户端与配置范围，确认后自动备份并接入。也可直接使用本机去重。
 3. 写下要求，核对接收端，按 Ctrl+Enter。手动任务等待接单。工程与自动执行在「更多 → 完整任务表单」中。
 
 [安装范围、备份与卸载](docs/windows.md) · [接入其他客户端](docs/operations.md#其他-mcp-客户端)
@@ -58,7 +58,7 @@ python -I -B -X utf8 examples/peer_demo.py
 
 ## 接入客户端
 
-使用 EXE 时，已识别的端自动配置。请在各端调用 `project_list` 核对 `client`，再尝试互派任务。
+交互安装后可勾选已发现的端。调用 `connection_status` 核对当前会话的 `client` 和 `version`。手动派单按 Ctrl+Shift+Enter 可同时复制接手指令，需自己粘贴发送。
 
 <details>
 <summary>源码安装或其他 MCP 客户端的手动配置</summary>

@@ -110,6 +110,7 @@ project_ops.install(sys.modules[__name__])
 review.install(sys.modules[__name__])
 import context as work_context
 work_context.install(sys.modules[__name__])
+TOOLS['connection_status']=spec('在当前会话确认本端的实际服务版本和身份。不会启动模型。',{})
 
 def validate(name,args):
     good(name in TOOLS and isinstance(args,dict),'未知操作或参数格式错误')
@@ -269,6 +270,13 @@ def serve(actor,path):
                         response.update(task=latest['task'],delivery=latest['delivery'],pending=receipt['pending'],paused=receipt['paused'])
                         if receipt['pending']:
                             response['next_call']={'name':'task_wait','arguments':{'id':ident,'seconds':20}}
+                    if source!='hc-probe' and name=='connection_status':
+                        response['session']=source
+                        try:
+                            with connect(path,True) as c:
+                                c.execute("CREATE TABLE IF NOT EXISTS responses(peer TEXT PRIMARY KEY,version TEXT,stamp TEXT)")
+                                c.execute("INSERT OR REPLACE INTO responses VALUES(?,?,?)",(actor,VERSION,now()))
+                        except sqlite3.Error:pass
                     payload=pack(response)
                     failed=False
                 except (Fault,ValueError) as ex:payload,failed=pack(dict(error=str(ex))),True

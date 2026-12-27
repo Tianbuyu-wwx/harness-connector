@@ -18,10 +18,12 @@ class Recovery(QDialog):
     def __init__(self,board):
         super().__init__(board)
         self.home=board.path.parent.parent
+        self.board=board
+        self.busy=False
         self.setWindowTitle("更新与恢复 · v"+m.VERSION)
         self.resize(690,510)
         box=QVBoxLayout(self)
-        intro=QLabel("先备份，试迁移成功后再安装。退出工作台和所有客户端后双击已核验的安装包。还原时先保留新数据，恢复副本默认暂停自动接单，工程权限需重新授权。")
+        intro=QLabel("一键更新会先核对在途任务、备份并用新版演练，安装后复测已配置端。还原时先保留新数据，恢复副本默认暂停自动接单，工程权限需重新授权。")
         intro.setWordWrap(True)
         box.addWidget(intro)
         self.log=QPlainTextEdit()
@@ -30,6 +32,7 @@ class Recovery(QDialog):
         self.digest=QLineEdit()
         self.digest.setPlaceholderText("离线时粘贴独立取得的 SHA-256，或点击检查版本")
         box.addWidget(self.digest)
+        box.addWidget(button("一键更新到稳定版",lambda:self.safe(self.update_stable)))
         for row in [[("健康与空间",self.info),("备份与试迁移",self.backup),("恢复到副本",self.restore)],
                     [("检查稳定版",self.latest),("前往发布页",self.open_release),("验包并备份",self.verify)],
                     [("导出脱敏诊断",self.diagnose),("导入换机历史",self.import_one),("关闭",self.accept)]]:
@@ -37,7 +40,63 @@ class Recovery(QDialog):
             for text,fn in row:
                 line.addWidget(button(text,lambda fn=fn:self.safe(fn)))
             box.addLayout(line)
+        if (self.home/"update-pending.json").is_file():
+            box.addWidget(button("保留快照并停止重复提醒",lambda:self.safe(self.dismiss_update)))
         self.safe(self.info)
+
+    def dismiss_update(self):
+        import uuid
+        if not ask(self,"保留快照","不会标记更新成功，不回滚或删除任何任务。仍可手动重装并从备份恢复至副本。","保留快照"):
+            return
+        src=api.safe(self.home/"update-pending.json")
+        src.rename(src.with_name("update-unverified-"+uuid.uuid4().hex+".json"))
+        self.log.setPlainText("已保留未复验记录与快照。")
+
+    def reject(self):
+        if not self.busy:super().reject()
+
+    def background(self,title,fn,finish):
+        from setup_ui import Operation
+        self.log.setPlainText(title)
+        self.setEnabled(False)
+        self.busy=True
+        self.operation=Operation(self,fn)
+        def result(value):
+            self.operation.wait()
+            self.busy=False
+            self.setEnabled(True)
+            if isinstance(value,Exception):
+                self.log.setPlainText(str(value) if type(value) is ValueError else
+                                      "升级未完成，请检查网络、空间和文件占用，保留备份。")
+            else:self.safe(lambda:finish(value))
+        self.operation.done.connect(result)
+        self.operation.start()
+
+    def update_stable(self):
+        import maintenance
+        if (self.home/maintenance.MARK).exists():
+            self.verify_update()
+            return
+        def confirm(data):
+            tag,changes,name,digest=data
+            if tuple(map(int,tag[1:].split(".")))<=tuple(map(int,m.VERSION.split("."))):
+                self.log.setPlainText("当前已是最新稳定版。")
+                return
+            message=(name+"\n将从 GitHub 下载并比对 SHA-256，未核验代码签名。"
+                     "备份含本机任务与配置，可能包含凭据。演练成功后关闭工作台安装，其他客户端不会被强退。")
+            if not ask(self,"更新到 "+tag,message,"备份并更新"):return
+            if self.board.quick and (self.board.quick.files or not self.board.quick.persist()):
+                raise ValueError("请先处理未保存的草稿或附件")
+            self.background("正在下载、备份并用新版试迁移…",lambda:maintenance.prepare(self.home,data),launch)
+        def launch(prepared):
+            maintenance.launch(self.home,prepared)
+            self.accept()
+            self.board.close()
+        self.background("正在检查 GitHub 稳定版…",api.latest,confirm)
+
+    def verify_update(self):
+        import maintenance
+        self.background("正在核对任务、配置并复测连接…",lambda:maintenance.postcheck(self.home),self.log.setPlainText)
 
     def safe(self,fn):
         try:

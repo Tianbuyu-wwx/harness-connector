@@ -95,5 +95,7 @@ def relay(board):
             raise ValueError("当前无法直接转交，请重新核对。")
         board.api("task_review" if returned else "task_update",**dlg.args)
         board.refresh(t["id"])
-        board.notice("已转交给 "+ACTOR[dlg.args["to"]]+"，等待人工接手")
-    dlg.finish("确认转交",send)
+        if board.cur and board.cur["task"]["id"]==t["id"]:
+            board.copy()
+            board.notice("已复制接手指令，等待 "+ACTOR[dlg.args["to"]]+" 接手")
+    dlg.finish("确认转交并复制",send)

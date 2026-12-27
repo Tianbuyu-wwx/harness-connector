@@ -18,7 +18,7 @@ from connector.shared import PRIVATE
 from install import replace
 
 DATABASES = ("workbench/center.sqlite3","queue.sqlite3","history.sqlite3")
-SETTINGS = ("workbench/peers.txt","workbench/display.json","workbench/view08.json")
+SETTINGS = ("workbench/peers.txt","workbench/display.json","workbench/view08.json","workbench/center.sqlite3.draft.json")
 ASSETS = ("workbench/results","workbench/originals")
 REPO = "Tianbuyu-wwx/harness-connector"
 

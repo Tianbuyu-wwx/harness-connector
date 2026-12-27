@@ -17,6 +17,7 @@ def git(*args):
 
 # Captured with a synthetic database. Re-review pixels and PNG chunks on change.
 SCREENSHOTS = {
+    "docs/images/workbench-v150.png": "1a29869c66925609afaabeb9526e1770f475ccb0a4ec3b1be1c6b43d4aa156c6",
     "docs/images/workbench-v100.png": "b6401cdacea28ff4b5f04620327a2a87f7cbce57e71a14c28854b76858711f57",
     "docs/images/workbench-v080.png": "1bfcbcb54de17725d778098010d3f2215b98f375e2cd400b2d298faf877a372e",
     "docs/images/dispatch-v050.png": "1e7008740999fb57f20cfb9ecce5fdcd66105fc5ad651433baf31fc4b43cb8f4",

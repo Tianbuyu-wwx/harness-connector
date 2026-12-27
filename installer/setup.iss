@@ -64,8 +64,8 @@ zh.UninstallStatusLabel=正在移除 %1…
 zh.UninstalledAll=%1 已卸载。
 
 [CustomMessages]
-en.Summary=Install for this Windows user only. Python and the desktop libraries are included.%n%nRegister local MCP entries for detected Codex, Hermes and DeepSeek Harness profiles. Existing settings are backed up locally. Conflicting entries are skipped.%n%nNo account sign-in, model calls or project permissions. Reopen connected clients after setup.
-zh.Summary=自动配置 Codex、Hermes 和 DeepSeek Harness 的本地 MCP 连接。%n%n仅修改检测到的客户端，先在本机备份。遇到同名自定义配置会保留原设置。%n%n无需联网，不会登录账号、调用模型或授予项目权限。
+en.Summary=Install for this Windows user only. Python and the desktop libraries are included.%n%nPreview detected Codex, Hermes, DeepSeek Harness and OpenCode connections in the app. Confirm to back up and connect selected clients.%n%nNo account sign-in, model calls or project permissions. Reopen connected clients after setup.
+zh.Summary=安装后预览 Codex、Hermes、DSH 和 OpenCode 连接，确认后先备份再接入所选端。遇到冲突保留原配置。%n%n无需联网，不会登录账号、调用模型或授予项目权限。
 en.Repair=Reconnect clients
 zh.Repair=重新连接
 en.Failed=Setup could not configure clients. Use Reconnect clients from the Start menu.
@@ -77,7 +77,7 @@ Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 [Icons]
 Name: "{userdesktop}\Harness Connector"; Filename: "{app}\python\pythonw.exe"; Parameters: "-I -B -X utf8 ""{app}\desktop\workbench.py"""; WorkingDir: "{app}"; Check: not Isolated
 Name: "{userprograms}\Harness Connector\Harness Connector"; Filename: "{app}\python\pythonw.exe"; Parameters: "-I -B -X utf8 ""{app}\desktop\workbench.py"""; WorkingDir: "{app}"; Check: not Isolated
-Name: "{userprograms}\Harness Connector\{cm:Repair}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-I -B -X utf8 ""{app}\tools\windows_clients.py"" repair"; WorkingDir: "{app}"; Check: not Isolated
+Name: "{userprograms}\Harness Connector\{cm:Repair}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-I -B -X utf8 ""{app}\desktop\workbench.py"" --connect"; WorkingDir: "{app}"; Check: not Isolated
 Name: "{app}\Harness Connector"; Filename: "{app}\python\pythonw.exe"; Parameters: "-I -B -X utf8 ""{app}\desktop\workbench.py"""; WorkingDir: "{app}"
 
 [Code]
@@ -108,11 +108,15 @@ procedure CurStepChanged(Step: TSetupStep);
 var
   ExitStatus: Integer;
 begin
+  if (Step = ssDone) and (ExpandConstant('{param:HCVERIFY|0}') = '1') and not Isolated then
+    Exec(ExpandConstant('{app}\python\pythonw.exe'),
+      '-I -B -X utf8 "' + ExpandConstant('{app}\desktop\workbench.py') + '" --updated',
+      ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ExitStatus);
   if (Step = ssDone) and not WizardSilent then
     Exec(ExpandConstant('{app}\python\pythonw.exe'),
       '-I -B -X utf8 "' + ExpandConstant('{app}\desktop\workbench.py') + '" --setup',
       ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, ExitStatus);
-  if Step = ssPostInstall then
+  if (Step = ssPostInstall) and WizardSilent and (ExpandConstant('{param:KEEPCLIENTS|0}') <> '1') then
   begin
     RegistrationFailed := not Configure('install');
     if RegistrationFailed then
@@ -127,7 +131,7 @@ end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
-  if Step = usUninstall then
+  if (Step = usUninstall) and (ExpandConstant('{param:KEEPCLIENTS|0}') <> '1') then
     if not Configure('remove') then
       Log('Automatic connection cleanup was incomplete.');
 end;

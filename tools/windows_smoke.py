@@ -124,14 +124,27 @@ def check():
     import connections
     import center
     import peers
-    with center.connect(write=True) as c:
-        peers.register(c, "opencode", "OpenCode", kind="opencode")
+    import setup_peers
     profile = HOME / "oc test/opencode.jsonc"
-    connections.change("opencode", profile)
+    os.environ["OPENCODE_CONFIG"] = str(profile)
+    from unittest.mock import patch
+    with patch.object(connections, "candidates", return_value=iter([APP])):
+        preview = setup_peers.scan(HOME)
+    assert preview["opencode"]["state"] == "missing"
+    assert all(preview[k]["state"]=="ready" for k in clients)
+    with patch.object(connections, "candidates", side_effect=lambda:iter([APP])):
+        checked=setup_peers.apply(HOME,list(preview.values()))
+    assert len(checked)==5 and all("服务可用" in v for v in checked.values()),checked
+    print("Five configuration slots probed via setup with no model",flush=True)
     cmd = json.loads(profile.read_text("utf8"))["mcp"]["harness_workbench"]["command"]
     clients["opencode"] = dict(command=cmd[0], args=cmd[1:])
     clients["dsh"] = clients["acp"]
     assert "opencode" in connections.probe("opencode")
+    assert setup_peers.scan(HOME)["opencode"]["reply"] is None
+    for key in ("codex","opencode","hermes","dsh"):
+        answer=rpc(clients[key],"connection_status")
+        assert answer["client"]==key and answer["version"]==VERSION
+    assert setup_peers.scan(HOME)["opencode"]["reply"]["version"]==VERSION
     for a, b in itertools.permutations(("opencode","codex","dsh","hermes"), 2):
         t = rpc(clients[a], "task_create", dict(project="inbox", rev=1, to=b, mode="manual",
                 title="Index", goal="Deduplicate", criteria="Count"))["task"]

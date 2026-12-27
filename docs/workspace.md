@@ -111,3 +111,13 @@ Use task_context with a task ID, an original request ID or a project to resume i
 首页手动派发的普通结果提供「收下」「让它补充」和「逐项核对」。收下后可撤销，状态为 adopted，核验状态仍是 reported。补充沿用原编号，等待原端手动接手。目标与工程任务仍需核对，明确匹配的本机检查才带入依据，其余留空。差异预览仅供查看，写回要重新比对原件。右下角提醒只在自动任务返回或受阻时出现。
 
 Accept a simple personal result locally or send it back with one sentence. Adoption is reversible and never counts as verification. Explicit checks and publishing edits remain separate.
+
+## 1.5.0
+
+预览后连接四端，单端复测，更新前先用新版演练。
+
+交互安装后在「连接」中勾选已发现的端，一次确认即备份和接入。已有配置直接复用。复测可只选一个端。探针、工具发现和最近一次会话回应分开显示，旧聊天按提示重连或重开。手动派单可用 Ctrl+Shift+Enter 同时复制接手短句。首页可直接转交和要求补充，手动接手仍需粘贴发送。
+
+从此版开始，标准 Windows 安装可在「更多 → 更新与恢复」检查更高稳定版。确认后下载并比对 GitHub 摘要，未验证代码签名。占用、在途任务、空间不足或历史不一致会阻止安装。通过新版副本演练后保留配置安装，重开时复核任务与本机服务。自定义目录、旧版和离线环境请使用手动安装。恢复先备份现状，再生成单独的暂停副本。静默部署保留内置三端注册，参数 /KEEPCLIENTS=1 可跳过。
+
+Preview the detected local clients and connect selected profiles after a backup. Probe a single service and confirm an actual session using connection_status. The Windows updater rehearses the new runtime on a copy and checks records and profiles after installation.

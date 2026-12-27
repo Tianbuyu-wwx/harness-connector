@@ -66,7 +66,7 @@ board.routebtn.click()
 QTest.qWait(75)
 dlg=board.relayDialog
 assert dlg.args and dlg.args['version']==task['version']
-next(b for b in dlg.findChildren(QPushButton) if b.text()=='确认转交').click()
+next(b for b in dlg.findChildren(QPushButton) if b.text()=='确认转交并复制').click()
 QTest.qWait(90)
 assert board.cur['task']['id']==task['id'] and board.cur['task']['owner']!=task['owner']
 board.primary.click()

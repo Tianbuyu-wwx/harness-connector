@@ -1017,8 +1017,13 @@ class Board(QWidget):
         from flows_ui import Workflow
         Workflow(self).exec_()
     def connections(self):
-        from connections_ui import Manager
-        Manager(self).exec_()
+        from setup_ui import Setup
+        Setup(self).exec_()
+        if getattr(self,'reload_peers',False) and self.live:
+            if self.quick and self.quick.files:
+                self.notice('请先处理附件，重新打开工作台后显示新端')
+            else:
+                self.close()
     def menu_nav(self):
         rows=[(b.name,lambda k=k:self.change('state',k),self.state==k) for k,b in self.views.items()]
         rows+=[None]+[(ACTOR[k],lambda k=k:self.change('owner',k),self.owner==k) for k in ENDS]
@@ -1186,4 +1191,21 @@ def main():
     sys.excepthook=error
     if not ident:win.home()
     win.show()
+    if (center.HOME/'update-pending.json').is_file():
+        from recovery_ui import Recovery
+        check=Recovery(win)
+        check.setModal(True)
+        check.show()
+        QTimer.singleShot(50,check.verify_update)
+    elif '--connect' in sys.argv:
+        QTimer.singleShot(50,win.connections)
+    elif '--setup' in sys.argv:
+        def offer():
+            from setup_peers import scan
+            if any(row["state"] in ('missing','register','conflict','locked') for row in scan(center.HOME).values()):
+                win.connections()
+        QTimer.singleShot(50,offer)
     app.exec_()
+    if getattr(win,'reload_peers',False) and not (win.quick and win.quick.files):
+        win.setWindowTitle('')
+        subprocess.Popen([sys.executable,'-I','-B','-X','utf8',str(HERE.parent/'workbench.py')])

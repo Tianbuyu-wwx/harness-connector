@@ -307,6 +307,15 @@ def sync(remove=False):
         except Exception:
             # A parser error can echo the user's private configuration. Never log it.
             report[key] = "invalid"
+    if remove and (state/"oc-opencode.json").is_file():
+        try:
+            import connections
+            record=json.loads(read(state/"oc-opencode.json"))
+            if record["entry"]==connections.entry("opencode"):
+                connections.change("opencode",Path(record["path"]),True,state)
+        except Exception:
+            # Locally changed fragments remain for manual review.
+            report["opencode"]="conflict"
     replace(state / "status.json", json.dumps(report).encode())
     return report
 

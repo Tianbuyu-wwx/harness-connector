@@ -7,14 +7,15 @@
 **安装和使用**
 
 1. 打开安装包，点 **安装并打开**。无需管理员权限，无需下载 Python、Qt 或 pip。客户端和模型账户由用户自行安装或登录。工作台本身可以单独使用。
-2. 首次启动时查看顶部的配置结果。**已配置**表示本地连接参数已写入。重开已运行的客户端，让它加载新设置。如客户端要求确认信任本地 MCP 服务，请审阅后决定。调用 `project_list` 检查返回的 `client`。三端按任意两端组合使用。
-3. 在开始菜单选择 **Harness Connector → 重新连接** 可再次检测。适用于后来才安装的端，以及首次配置时文件被占用的端。没有常驻检测进程。
+2. 首次启动可预览实际检测到的配置位置，勾选后一次确认。**已配置**表示本地连接参数已写入。重开已运行的客户端，让它加载新设置。如客户端要求确认信任本地 MCP 服务，请审阅后决定。在原聊天调用 `connection_status` 检查当前会话的身份与版本。工作台复测仅验证本机服务。
+3. 从首页点「连接」可再次检测，选择一个端即可单独处理。适用于后来才安装的端，以及首次配置时文件被占用的端。没有常驻检测进程。
 
 | 检测对象 | 配置范围 |
 | --- | --- |
 | Codex | `CODEX_HOME` 或用户目录的 `.codex/config.toml`。注册 `harness_workbench` 和个人队列 `harness_connector`，不改模型或路由技能。 |
 | Hermes | `HERMES_HOME` 或 `%LOCALAPPDATA%\hermes` 的 `config.yaml`。保留已有 `mcp_servers` 项。 |
 | DeepSeek Harness | `DSH_HOME` 或用户目录的 `.dsh`。为 `profiles\desktop`、`profiles\acp` 下的 `cordis.patch.yml` 分别添加本地 stdio 插件。 |
+| OpenCode | 检测命令行入口和 JSON / JSONC 配置，支持 `OPENCODE_CONFIG`。项目覆盖与自定义路径请核对高级设置。 |
 
 检测依据包括桌面程序、命令行入口和已有配置文件。残留配置也可能触发识别。只处理当前账户和检测到的默认或环境变量指定的配置目录。MCP 连接和自动执行是两项设置，安装程序不会调用模型、授予项目权限、启动 Docker 或重启客户端。仅安装 CLI 的用户仍可能看到通用图标。
 
@@ -27,9 +28,9 @@
 
 ## English
 
-Download the [Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) and compare its SHA-256 with the release checksums. It is unsigned. Click **Install**, check the first-launch banner and reopen the clients. The installer runs offline under the current account. No system Python, pip, PATH edit, model request or project grant is required.
+Download the [Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) and compare its SHA-256 with the release checksums. It is unsigned. Click **Install**, preview and confirm the selected clients and reopen the clients. The installer runs offline under the current account. No system Python, pip, PATH edit, model request or project grant is required.
 
-Discovery uses app registrations, CLI entry points and existing profiles. Codex uses `CODEX_HOME` or `.codex/config.toml`. Hermes uses `HERMES_HOME` or `%LOCALAPPDATA%\hermes\config.yaml`. DSH uses `DSH_HOME` or `.dsh` with the desktop and ACP patches. A stale profile can count as a detected client. Run `project_list` in each client to confirm identity. Use **Start → Harness Connector → Reconnect clients** after installing another peer. Client trust prompts and provider sign-in remain under your control.
+Discovery uses app registrations, CLI entry points and existing profiles. Codex uses `CODEX_HOME` or `.codex/config.toml`. Hermes uses `HERMES_HOME` or `%LOCALAPPDATA%\hermes\config.yaml`. DSH uses `DSH_HOME` or `.dsh` with the desktop and ACP patches. A stale profile can count as a detected client. Run `project_list` in each client to confirm identity. Use 连接 to detect new clients, including OpenCode. Call `connection_status` to confirm a chat session. Silent deployments retain built-in registration unless /KEEPCLIENTS=1 is used. Client trust prompts and provider sign-in remain under your control.
 
 Close the workbench and connected clients before upgrading or removing. Use Windows Installed Apps to uninstall. Keep profile locations and `HC_HOME` unchanged. Uninstall removes matching managed entries only. Tasks and private backups under `registration\backups` remain in the data directory. Backups may contain credentials. Review any conflicting, manually edited or reformatted entries separately.
 

@@ -1,5 +1,10 @@
 # Changes
 
+## 1.5.0
+
+- 预览后连接四端，单端复测，更新前先用新版演练。
+- Preview the detected local clients and connect selected profiles after a backup. Probe a single service and confirm an actual session using connection_status. The Windows updater rehearses the new runtime on a copy and checks records and profiles after installation.
+
 ## 1.4.0
 
 - 普通结果一键收下，写一句退回，采纳可撤销。

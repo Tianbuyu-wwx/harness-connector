@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.4.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**1.5.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 [Workbench guide](docs/workspace.md) · [1.0 compatibility and recovery](docs/compatibility.md#english) · [Technical validation](docs/validation.md#english)
 
@@ -10,7 +10,7 @@
 
 For example, DSH reports a failing import test. Codex checks the impact and hands the task to Hermes to prepare a regression checklist. Open the task to see who owns it, what they have checked and what comes next.
 
-![An unverified result from DSH is waiting for review in the shared inbox.](docs/images/workbench-v100.png)
+![Two pasted lists with distinct IDs and the source rows of the duplicate.](docs/images/workbench-v150.png)
 
 **Quick entry** · Start typing immediately or paste two columns for local deduplication. The board and full form remain available.
 
@@ -20,10 +20,10 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 
 ## Quick start
 
-**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.4.0/Harness-Connector-1.4.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.4.0/SHA256SUMS)
+**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.5.0/Harness-Connector-1.5.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v1.5.0/SHA256SUMS)
 
 1. On Windows 10 or 11, open the EXE and click **Install**. The per-user installer includes a private Python runtime and desktop libraries. It works offline. The installer is unsigned. Verify the source and checksum before running it.
-2. Check 更多 → 连接管理 and reopen configured clients. Local list processing works without a client.
+2. Open 连接, check the detected profiles and confirm to back up and connect. Local list processing works without a client.
 3. Enter a request, check the recipient and press Ctrl+Enter. Manual jobs await acceptance. Use 更多 → 完整任务表单 for advanced options.
 
 [Installation, backups and removal](docs/windows.md#english)
@@ -56,7 +56,7 @@ Desktop and worker setup create a `.venv` and download dependencies. Check prere
 
 ## Connect clients
 
-The installer registers detected clients. Reopen them and call `project_list` in each to verify its `client` identity before sending work.
+Select detected clients after interactive installation. Reopen them and call `connection_status` to confirm the current identity and version. For manual tasks, Ctrl+Shift+Enter also copies the handoff instruction. Paste and send it in the receiving client.
 
 <details>
 <summary>Manual settings for source installs and other MCP hosts</summary>
