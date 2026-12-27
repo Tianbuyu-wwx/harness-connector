@@ -36,7 +36,7 @@ class Manager(QDialog):
         for row in [[("选程序", self.choose), ("选配置", self.select), ("查看程序版本", self.version),
                      ("预览 / 刷新", self.preview)], [("保存并启用", self.save), ("停用", lambda: self.save("disabled")),
                      ("移除身份", lambda: self.save("removed")), ("测试服务", self.probe)],
-                    [("备份并接入", self.attach), ("撤销接入", lambda: self.attach(True)), ("关闭", self.accept)]]:
+                    [("备份并接入", self.attach), ("撤销接入", lambda: self.attach(True)), ("模型与执行器", self.executor), ("关闭", self.accept)]]:
             line = QHBoxLayout()
             for text, fn in row:
                 btn = QPushButton(text)
@@ -157,6 +157,39 @@ class Manager(QDialog):
         info = ("撤销托管片段" if remove else "仅添加或更新托管服务")+"\n"+str(path)+"\n"+json.dumps(api.entry(key), ensure_ascii=False)
         if QMessageBox.question(self, "确认改动", info) == QMessageBox.Yes:
             self.log.setPlainText(api.change(key, path, remove))
+
+    def executor(self):
+        import executors
+        from PyQt5.QtWidgets import QCheckBox, QSpinBox, QDialogButtonBox
+        key = self.pick.currentData()
+        if not key or key in peers.BUILTINS or not self.kind.currentIndex() or key == "opencode":
+            raise ValueError("请先添加独立的标准 MCP 身份。原三端执行器不变，OpenCode 仅手动接入。")
+        with m.connect(self.db) as c:
+            cfg = executors.profile(c, key) or {}
+        w = QDialog(self)
+        w.setWindowTitle("本机文本执行器 · "+key)
+        w.setMinimumWidth(470)
+        form = QFormLayout(w)
+        url = QLineEdit(cfg.get("url", "http://127.0.0.1:8000/v1/chat/completions"))
+        model = QLineEdit(cfg.get("model", ""))
+        account = QLineEdit(cfg.get("account", ""))
+        account.setPlaceholderText("HC_MODEL_ 开头的环境变量名，可留空")
+        timeout = QSpinBox()
+        timeout.setRange(1, 240)
+        timeout.setValue(cfg.get("timeout", 60))
+        enable = QCheckBox("已确认服务可信、免费且不转发，允许本人逐单确认后调用")
+        enable.setChecked(bool(cfg.get("enabled")))
+        for title, field in [("服务地址", url), ("模型", model), ("凭据引用", account), ("超时（秒）", timeout)]:
+            form.addRow(title, field)
+        form.addRow(enable)
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(w.accept)
+        buttons.rejected.connect(w.reject)
+        form.addRow(buttons)
+        if w.exec_():
+            with m.connect(self.db, True) as c:
+                executors.save(c, key, model.text(), url.text(), account.text(), timeout.value(), enable.isChecked())
+            self.log.setPlainText("执行器已保存。仅用于本人确认的文字任务，队列中的原请求不会改派。")
 
     def probe(self):
         self.log.setPlainText(api.probe(self.key.text(), self.db.parent.parent)+"\n独立探针通过，原聊天会话仍需确认。")

@@ -112,7 +112,11 @@ def preflight(end):
         except Stop as exc:
             raise ValueError(str(exc)) from None
     else:
-        raise ValueError("外部 MCP 客户端使用 manual 接手，不能自动启动自定义命令。")
+        import executors, center as m
+        if end not in ENDS or not m.DB.is_file():
+            raise ValueError("请先登记并启用执行器")
+        with m.connect() as c:
+            executors.check(executors.profile(c, end))
 
 
 def local_job(spec):

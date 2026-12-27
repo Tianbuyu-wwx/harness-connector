@@ -1,5 +1,10 @@
 # Changes
 
+## 0.10.0
+
+- 执行器与身份分开配置。新增本地 Chat Completions 文本执行器，支持多个实例、账户引用、超时、取消及重复请求保护。
+- Use an explicitly confirmed, free loopback Chat Completions service with a separate identity. Model and account references are pinned to a delivery. OpenCode stays manual. Hosted providers are not enabled by this adapter.
+
 ## 0.9.0
 
 - 连接管理支持多个手动客户端、OpenCode 配置预览与撤销、独立探针和工具发现记录。

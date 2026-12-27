@@ -45,6 +45,9 @@ def queue(m,c,t,a,actor,prior=None):
     c.execute("""INSERT INTO deliveries(id,epoch,owner,rev,mode,status,materials,created)
                    VALUES(?,?,?,?,?,?,?,?)""",(t['id'],t['version'],t['owner'],t['context_rev'],mode,status,materials,m.now()))
     n=c.execute('SELECT last_insert_rowid()').fetchone()[0]
+    if mode=='auto' and not peers.local_job(a):
+        import executors
+        executors.bind(c,n,t['owner'],actor,a.get('job'))
     review.snapshot(m,c,t,n,{**a,'mode':mode})
     if set(a).intersection(ops.KEYS):
         ops.build(m,c,t,{**a,'mode':mode},n,actor)

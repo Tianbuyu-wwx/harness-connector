@@ -142,6 +142,19 @@ def check():
     connections.change("opencode", profile, True)
     assert not profile.exists()
     print("12 directed manual round trips, two DSH profiles, zero model jobs", flush=True)
+    import executors
+    from unittest.mock import patch
+    import adapter
+    with center.connect(write=True) as c:
+        peers.register(c, "localtest", "Loopback")
+        executors.save(c, "localtest", "example", "http://127.0.0.1:8000/v1/chat/completions", enabled=True)
+        cfg = executors.profile(c, "localtest")
+        executors.bind(c, -1, "localtest", "user", None)
+        assert executors.resolve(c, -1, "localtest") == cfg
+    answer = json.dumps(dict(status="done", answer="5", evidence="six minus one"))
+    with patch("executors.request", return_value=answer) as mocked:
+        assert adapter.execute("localtest", dict(__executor=cfg, __request=-1))["answer"] == "5"
+        mocked.assert_called_once()
     from PyQt5.QtWidgets import QApplication, QLabel
     from PyQt5.QtTest import QTest
     import view

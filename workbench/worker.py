@@ -134,6 +134,13 @@ def runner(d,inputs,part=False):
       'ALLUSERSPROFILE','APPDATA','LOCALAPPDATA','PUBLIC','USERPROFILE','HOMEDRIVE','HOMEPATH','HOME','OS','USERDOMAIN',
       'USERNAME','COMPUTERNAME','TEMP','TMP','NUMBER_OF_PROCESSORS','PROCESSOR_ARCHITECTURE','HTTP_PROXY','HTTPS_PROXY',
       'ALL_PROXY','NO_PROXY','SSL_CERT_FILE','NODE_EXTRA_CA_CERTS','PSMODULEPATH','COMMONPROGRAMFILES','COMMONPROGRAMFILES(X86)'}}
+    if d['owner'] not in peers.BUILTINS:
+        import executors
+        with m.connect() as c:
+            config=executors.resolve(c,d['n'],d['owner'])
+        if config['account']:
+            env[config['account']]=os.environ[config['account']]
+        inputs={**inputs,'__executor':config,'__request':d['n']}
     env['HC_HOME']=str(m.DB.parent.parent)
     env['LOCALAPPDATA']=str(Path.home()/'AppData/Local')
     env['APPDATA']=str(Path.home()/'AppData/Roaming')

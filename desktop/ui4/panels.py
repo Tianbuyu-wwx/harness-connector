@@ -888,7 +888,9 @@ class Dispatch(Window):
         if self.lastkind in ('text','run') and k in ('read','edit_run','edit') and self.height()<710:self.resize(self.width(),min(718,self.screen().availableGeometry().height()-62))
         self.receipt.setEnabled(k=='text' and not self.target.currentData())
         self.lastproject=proj;self.lastkind=k;self.confirmation.hide()
-        external=end not in peers.BUILTINS
+        import executors
+        with m.connect(self.db) as c:self.service=executors.profile(c,end)
+        external=end not in peers.BUILTINS and not (k=='text' and (self.service or {}).get('enabled'))
         if external and self.auto.isChecked():self.auto.setChecked(False)
         self.auto.setVisible(k=='text' and not external);self.filebox.setVisible(file);self.range.setVisible(file);self.cmdbox.setVisible(run)
         self.goalbox.setVisible(k!='run');self.criteriaBox.setVisible(k!='run');self.more.setVisible(k!='run')
@@ -980,6 +982,8 @@ class Dispatch(Window):
         if k=='text' and args['mode']=='auto':
             project=self.owner.api('project_get',project=proj)
             details='\n\n'.join(x for x in [title,goal,args['criteria'],(target or {}).get('rules',''),project['brief'],project['refs'],extra] if x)
+            if self.service:
+                details='本机 API · '+self.service['model']+' · '+self.service['url']+' · '+(self.service['account'] or '无凭据')+'\n\n'+details
             if not ask(self,'将交给 '+ACTOR[end]+' 自动处理',details,'确认派发'):return
         if not args.get('work_key'):
             matches=self.owner.api('task_list',project=proj,view='active',search=title[:140],limit=3)['tasks']
