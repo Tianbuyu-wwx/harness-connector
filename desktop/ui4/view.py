@@ -950,13 +950,16 @@ class Board(QWidget):
             return
         self.welcome=Home(self)
         self.welcome.show()
+    def workflow(self):
+        from flows_ui import Workflow
+        Workflow(self).exec_()
     def connections(self):
         from connections_ui import Manager
         Manager(self).exec_()
     def menu_nav(self):
         rows=[(b.name,lambda k=k:self.change('state',k),self.state==k) for k,b in self.views.items()]
         rows+=[None]+[(ACTOR[k],lambda k=k:self.change('owner',k),self.owner==k) for k in ENDS]
-        rows+=[None,('首页',self.home,None),('版本对比',self.show_versions,None),('项目概览',self.overview,None),('项目工作台',self.studio,None),('连接管理',self.connections,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
+        rows+=[None,('首页',self.home,None),('多步工作流',self.workflow,None),('版本对比',self.show_versions,None),('项目概览',self.overview,None),('项目工作台',self.studio,None),('连接管理',self.connections,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
         self.main_menu(self.navbutton,rows)
     def filters(self):
         from continuity import saved_filters

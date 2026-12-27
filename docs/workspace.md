@@ -31,3 +31,11 @@ The start screen includes an offline review exercise, three editable templates, 
 新建任务中打开「建议与预算」。手动候选依据最近的工具发现，工程候选需匹配授权、文件和命令。按本机执行、繁忙程度和当前选择排序，只有主动选用才会改变接收端。每次只保存当前项目及当前执行器的限制，改派后请复核。上限填 0 禁止自动模型执行。严格模式不允许费用未知的自动调用。免费本机服务依赖用户核实，不提供服务商账单保证。取消、中断也占用已启动次数。未做真人效率对比，推荐默认不会替你派单。
 
 Recommendations are optional. Set independent daily caps for a project and executor. The worker checks capacity in its claim transaction. Unknown charges stop strict mode. A local start count is not a provider invoice.
+
+## 0.13.0
+
+新增可暂停的资料核对与工程修改流程。步骤绑定原任务、项目版本和回执，支持两步并行、条件跳过和人工审批。
+
+左上菜单选择「多步工作流」。两批材料可分别手动派发，验收后再合并、交给另一身份核对。若无需补充，填理由跳过条件步骤。暂停只阻止新步骤。结果未知先查原编号，已取消的步骤最多重新安排两次。工程流程须先用项目授权副本完成修改和测试，再关联同一项目版本的任务编号。最后一步检查已写回的实际状态，流程自身没有执行、授权或写回权限。
+
+Open Workflows from the top-left menu. Manual steps are persisted with their original IDs. Pausing blocks new dispatches. Engineering work and publication require the existing explicit grants and separate review.

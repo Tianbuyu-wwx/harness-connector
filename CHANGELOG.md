@@ -1,5 +1,10 @@
 # Changes
 
+## 0.13.0
+
+- 新增可暂停的资料核对与工程修改流程。步骤绑定原任务、项目版本和回执，支持两步并行、条件跳过和人工审批。
+- Open Workflows from the top-left menu. Manual steps are persisted with their original IDs. Pausing blocks new dispatches. Engineering work and publication require the existing explicit grants and separate review.
+
 ## 0.12.0
 
 - 新建任务可查看分配依据和替代选项，设置项目及执行器每日上限和零费用限制。

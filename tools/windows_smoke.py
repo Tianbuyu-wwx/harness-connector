@@ -187,6 +187,17 @@ def check():
     archive = Archive(board)
     assert archive.list.count() > 0
     archive.close()
+    from flows_ui import Workflow
+    flow = Workflow(board)
+    flow.new()
+    flow.act("start")
+    first = flow.rows[0]["task"]
+    assert first and flow.rows[0]["status"]=="执行中"
+    flow.act("pause")
+    flow.close()
+    reopened = Workflow(board)
+    assert reopened.rows[0]["task"] == first and reopened.pause.text()=="继续"
+    reopened.close()
     board.close()
     app.processEvents()
     print("Installed desktop and first-run banner rendered", VERSION, flush=True)
