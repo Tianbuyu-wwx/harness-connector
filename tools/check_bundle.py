@@ -12,6 +12,29 @@ import zipfile
 out = Path(__file__).resolve().parents[1] / "dist"
 
 
+def check_entry(root, profile, env, expected):
+    """Verify file identity even if the temporary directory has a Windows short name."""
+    config = (profile / "config.toml").read_bytes()
+    entry = tomllib.loads(config.decode("utf8"))["mcp_servers"]["harness_connector"]
+    args = entry["args"]
+    assert args[-1] == "serve" and Path(args[-2]).is_absolute()
+    assert Path(args[-2]).samefile(root / "hc.py"), "registered core differs from the extracted file"
+    requests = [
+        {"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/call", "params": {"name": "connector_status", "arguments": {}}},
+    ]
+    raw = "".join(json.dumps({"jsonrpc": "2.0", **msg}) + "\n" for msg in requests)
+    result = subprocess.run([entry["command"], *args], cwd=profile, env=env, input=raw,
+                            encoding="utf8", capture_output=True, check=True, timeout=30)
+    init, reply = [json.loads(line)["result"] for line in result.stdout.splitlines()]
+    assert init["serverInfo"]["version"] == expected
+    status = json.loads(reply["content"][0]["text"])
+    assert status["version"] == expected and status["endpoint"] == "hermes"
+    assert not status["worker"] and not status["tasks"]
+    return config
+
+
 def check():
     with tempfile.TemporaryDirectory(prefix="connector clean ") as stage:
         root = Path(stage)
@@ -49,15 +72,12 @@ def check():
                                 str(root / "Setup.ps1"), *args], cwd=root, env=setup_env,
                                check=True, capture_output=True, timeout=50)
             install_ps("-Endpoint", "hermes")
-            config = profile / "config.toml"
-            initial = config.read_bytes()
-            entry = tomllib.loads(initial.decode("utf8"))["mcp_servers"]["harness_connector"]
-            assert str(root / "hc.py") in entry["args"] and entry["args"][-1] == "serve"
-            assert json.loads(cli("hc.py", "connector_status"))["endpoint"] == "hermes"
+            core = next(row.split("  ")[1] for row in rows if "-core-" in row)
+            expected = core.removeprefix("harness-connector-core-").removesuffix(".zip")
+            initial = check_entry(root, profile, setup_env, expected)
             install_ps()
-            assert config.read_bytes() == initial
-            assert json.loads(cli("hc.py", "connector_status"))["endpoint"] == "hermes"
-            print("Windows PowerShell auto-discovery, extracted setup and reinstall verified")
+            assert check_entry(root, profile, setup_env, expected) == initial
+            print("Windows PowerShell setup, registered MCP and reinstall verified")
 
         for endpoint in ("dsh", "hermes", "local", "auto"):
             cli("tools/install.py", "--codex-home", str(root / "profile"), "--endpoint", endpoint)

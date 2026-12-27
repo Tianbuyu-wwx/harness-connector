@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.2
+
+- The Windows release check in 0.4.1 compared path strings and failed in hosted CI. The tag remains in history without a release. Check that the registered entry points to the same file, accepting path aliases and rejecting unrelated copies.
+- Launch the registered MCP command from outside the extracted directory before and after reinstall. Verify the version and selected endpoint through the actual protocol.
+
 ## 0.4.1
 
 - Fixed Windows PowerShell 5.1 stopping setup when the Python launcher could not find a requested version. Probe supported interpreters on PATH and in standard installation folders, skipping WindowsApps aliases.

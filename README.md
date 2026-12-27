@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)
 
-**0.4.1 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
+**0.4.2 · Windows 本地预览**　Codex 决定如何拆分任务并审核结果。Hermes 整理资料，DeepSeek Harness（DSH）检查代码。本地程序负责下载、执行已批准脚本、静默等待和保存回执。一个可用执行端即可开始。
 
 Local-first task dispatch for Codex. One optional worker is enough. Single-user, Windows-first. The offline demo and tests do not require provider credentials.
 
@@ -56,5 +56,7 @@ $task = '{"kind":"demo","title":"offline","request_id":"demo-001"}' | python -I 
 | demo | 离线示例，用于检查安装、事件与总审流程。 |
 
 结果返回为 `returned`，需要 Codex 核对证据并登记审查结论。不会自动写回源码。核心需要用户本机已有的执行端和凭据，不随包分发。当前适配器基于默认 Windows 安装布局，其他版本需要验证。模型请求可能计费，额度预检不能保证供应商不会另外计费。详见 [隐私与信任边界](SECURITY.md)。
+
+发行包检查会在 Windows 上使用临时配置实际安装、启动注册的 MCP 服务并复测重装。使用文件身份核对入口，兼容同一目录的不同路径写法。
 
 开发验证运行 `python -B -m unittest discover -s tests -v`。暂存后运行 `python -B tools/audit.py` 检查公开内容。发布环境安装 PyYAML 后用 `python -B tools/audit.py --release` 同时解析工作流。每个版本见 [变更记录](CHANGELOG.md)。核心依 [MIT](LICENSE) 发布。

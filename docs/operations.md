@@ -40,8 +40,8 @@ CI 使用全新环境和合成数据。核心没有需要缓存的第三方包�
 先运行 `.\Setup.ps1 -CheckOnly`，需要桌面组件时加 `-Desktop` 检查依赖清单。此步只检查解释器和安装文件，不创建环境、快捷方式或 Codex 配置。只在信任当前 PATH 和本机安装目录时使用自动查找。
 
 - 未指定解释器时，安装器先用 `py.exe` 依次检查 3.12、3.11。启动器找不到对应版本时，会继续检查 PATH 中的 Python 和用户、系统的常见安装目录，跳过 WindowsApps 的商店占位程序。
-- 看到 `No installed Python found` 的旧版用户可下载 0.4.1 或更新版。已有项目环境时，可使用 `.\Setup.ps1 -Python ".\.venv\Scripts\python.exe" -Endpoint dsh` 安装核心。明确给出的解释器不能使用时会在注册前停止。
-- 维护者应使用独立的 CODEX_HOME 与 HC_HOME 验收。Windows 的发行包检查会实际执行 PowerShell 安装和重装，并核对接单设置是否保留。
+- 看到 `No installed Python found` 的旧版用户可下载 0.4.2 或更新版。已有项目环境时，可使用 `.\Setup.ps1 -Python ".\.venv\Scripts\python.exe" -Endpoint dsh` 安装核心。明确给出的解释器不能使用时会在注册前停止。
+- 维护者应使用独立的 CODEX_HOME 与 HC_HOME 验收。Windows 的发行包检查会实际执行 PowerShell 安装和重装，并从独立目录启动注册的 MCP 命令，核对入口文件身份、版本和接单设置。路径写法不同但指向同一文件时允许通过，同名副本会被拒绝。
 
 核心包和可选界面包在同一目录解压。安装器只写入 Codex 的具名配置段、路由技能和可选 Windows 快捷方式。备份在 Codex 主目录的 backups 子目录。升级请先结束在途任务，解压新版本到独立目录，重新执行安装器并重新连接。回退时对上一版本执行相同安装命令。请保留当前数据备份，不要向旧程序提供它不支持的数据库版本。
 
