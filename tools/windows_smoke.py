@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: MIT
+"""Run from the installed interpreter, against disposable fixture profiles only."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+
+import yaml
+
+APP = Path(sys.executable).resolve().parents[1]
+HOME = Path(os.environ["HC_HOME"])
+sys.path.insert(0, str(APP))
+from connector import VERSION
+
+
+def rpc(cfg, name, args=None):
+    assert Path(cfg["command"]).samefile(sys.executable)
+    assert Path(cfg["args"][4]).resolve().is_relative_to(APP)
+    requests = [
+        dict(id=1, method="initialize", params={"protocolVersion": "2025-11-25"}),
+        dict(method="notifications/initialized"),
+        dict(id=2, method="tools/list"),
+        dict(id=3, method="tools/call", params={"name": name, "arguments": args or {}})]
+    data = "".join(json.dumps(dict(jsonrpc="2.0", **m)) + "\n" for m in requests)
+    result = subprocess.run([cfg["command"], *cfg["args"]], input=data, capture_output=True,
+                            encoding="utf8", timeout=30, check=True, cwd=HOME)
+    init, tools, reply = [json.loads(row)["result"] for row in result.stdout.splitlines()]
+    assert init["serverInfo"]["version"] == VERSION
+    assert name in {t["name"] for t in tools["tools"]} and not reply.get("isError")
+    return json.loads(reply["content"][0]["text"])
+
+
+def check_window():
+    import time
+    import psutil
+    import win32gui
+    import win32process
+    import win32con
+    app = subprocess.Popen([str(APP / "python/pythonw.exe"), "-I", "-B", "-X", "utf8",
+                            str(APP / "desktop/workbench.py"), "--setup"], cwd=APP)
+    windows = []
+    try:
+        def find(hwnd, _):
+            if (win32gui.IsWindowVisible(hwnd) and win32process.GetWindowThreadProcessId(hwnd)[1] == app.pid
+                    and win32gui.GetWindowText(hwnd) == "三端工作台"):
+                windows.append(hwnd)
+            return True
+        deadline = time.monotonic() + 25
+        while app.poll() is None and not windows and time.monotonic() < deadline:
+            win32gui.EnumWindows(find, None)
+            time.sleep(.25)
+        assert windows, "No desktop window"
+        assert any(Path(m.path).name.lower() == "qwindows.dll" and Path(m.path).is_relative_to(APP)
+                   for m in psutil.Process(app.pid).memory_maps())
+        win32gui.PostMessage(windows[0], win32con.WM_CLOSE, 0, 0)
+        assert app.wait(15) == 0
+        print("Native pythonw window loaded its own qwindows.dll and closed cleanly")
+    finally:
+        if app.poll() is None:
+            app.terminate()
+            app.wait(10)
+
+
+def check():
+    assert sys.flags.isolated
+    assert all(Path(p).resolve().is_relative_to(APP) for p in sys.path)
+    assert (APP / "Harness Connector.lnk").is_file()
+    status = json.loads((HOME / "registration/status.json").read_text("utf8"))
+    assert set(status.values()) == {"ready"}, status
+    codex = tomllib.loads((Path(os.environ["CODEX_HOME"]) / "config.toml").read_text("utf8"))["mcp_servers"]
+    assert codex["example"]["command"] == "keep"
+    assert rpc(codex["harness_connector"], "connector_status")["version"] == VERSION
+    cfg = yaml.safe_load((Path(os.environ["HERMES_HOME"]) / "config.yaml").read_text("utf8"))
+    assert cfg["mcp_servers"]["example"]["command"] == "keep"
+    clients = {"codex": codex["harness_workbench"], "hermes": cfg["mcp_servers"]["harness_workbench"]}
+    for profile in ("desktop", "acp"):
+        path = Path(os.environ["DSH_HOME"]) / "profiles" / profile / "cordis.patch.yml"
+        items = [i for patch in yaml.safe_load(path.read_text("utf8")) for i in patch["insert"]
+                 if i["id"] == "mcp-harness-workbench"]
+        assert len(items) == 1 and items[0]["name"] == "@deepseek-ai/dsh-mcp-client"
+        clients[profile] = items[0]["config"]
+    for key, item in clients.items():
+        result = rpc(item, "project_list")
+        assert result["client"] == (key if key in ("codex", "hermes") else "dsh")
+    print("Core and four client profiles passed real stdio handshakes", flush=True)
+    task = rpc(clients["hermes"], "task_create", dict(project="inbox", rev=1, to="dsh", mode="manual",
+                title="Demo", goal="Count the unique records", criteria="Include the count"))["task"]
+    for action, note in (("accept", "Start"), ("progress", "Checking"), ("finish", "Unique = 5")):
+        args = dict(id=task["id"], rev=1, version=task["version"], action=action, note=note)
+        if action == "progress":
+            args.update(pct=60, next_step="Compare")
+        if action == "finish":
+            out = subprocess.check_output([sys.executable, "-I", "-B", str(APP / "examples/check_batch.py")])
+            assert b"Unique papers = 5" in out
+            args["evidence"] = out.decode("utf8").strip()
+        task = rpc(clients["desktop"], "task_update", args)["task"]
+        if action == "progress":
+            assert rpc(clients["codex"], "task_get", {"id": task["id"]})["task"]["pct"] == 60
+    receipt = rpc(clients["hermes"], "task_wait", dict(id=task["id"], seconds=0))
+    assert receipt["state"] == "done" and receipt["result"] == "Unique = 5"
+    print("Hermes -> DSH, Codex progress read and receipt verified", flush=True)
+    if os.environ.get("QT_QPA_PLATFORM") == "windows":
+        check_window()
+    sys.path[:0] = [str(APP / "workbench"), str(APP / "desktop/ui4")]
+    from PyQt5.QtWidgets import QApplication, QLabel
+    from PyQt5.QtTest import QTest
+    import view
+    sys.argv = ["workbench.py", "--setup"]
+    app = QApplication(["Smoke"])
+    view.setup(app)
+    board = view.Board(view.DB, task["id"])
+    board.show()
+    QTest.qWait(400)
+    assert board.isVisible() and board.cur["task"]["id"] == task["id"]
+    assert any("DSH ACP" in label.text() for label in board.findChildren(QLabel))
+    assert board.grab().save(str(HOME / "window.png"))
+    board.close()
+    app.processEvents()
+    print("Installed desktop and first-run banner rendered", VERSION, flush=True)
+
+
+if __name__ == "__main__":
+    check()

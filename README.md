@@ -2,7 +2,7 @@
 
 **中文** · [English](README.en.md)　|　[下载](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [开始](#开始) · [接入客户端](#接入客户端) · [从旧版迁移](docs/migration.md)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.1** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.6.0** · Windows 优先 · 本机单用户 · 核心 MIT · 可选桌面 GPLv3
 
 **把 Codex、Hermes、DeepSeek Harness（DSH）接到同一张任务板。** 任意两端都能发起、接手和转交任务，沿用同一份项目说明、进度和核验记录。支持 stdio MCP 的其他客户端也能加入。
 
@@ -15,6 +15,17 @@
 **应用图标自动识别。** 打开工作台时，程序从本机安装的 Codex、Hermes 和 DSH 读取图标。未安装或图标不可读时，该端保留通用图标，仍可手动交接。可在“我的电脑 → 三端与运行”查看[识别状态](docs/operations.md#应用图标)。
 
 ## 开始
+
+**[下载 Windows x64 一键安装包](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.6.0/Harness-Connector-0.6.0-windows-x64.exe)**　·　[校验清单](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.6.0/SHA256SUMS)
+
+1. 在 Windows 10 或 11 双击 EXE，点 **安装并打开**。内置 Python 和桌面依赖，支持离线安装，仅安装到当前用户。安装包尚未签名，请核对下载来源和 SHA-256。
+2. 工作台顶部会显示 Codex、Hermes 和 DSH 的配置结果。重新打开已配置的客户端即可加载 MCP。未检测到客户端也能打开工作台。以后安装客户端，运行开始菜单里的 **Harness Connector → 重新连接**。
+3. 点 **新建任务**，选接收端，写下要求并派发。例如让 DSH 核对两批文献编号，再由 Hermes 复核结果。默认手动接单。自动执行需使用已登录的客户端和相应权限。
+
+[安装范围、备份与卸载](docs/windows.md) · [接入其他客户端](docs/operations.md#其他-mcp-客户端)
+
+<details>
+<summary>源码安装和离线示例（已安装 EXE 可跳过）</summary>
 
 准备 Windows 和 Python **3.11 或 3.12**。从[发行页](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest)下载 `core` 压缩包。需要图形界面就把同版本的 `desktop` 包解压到同一目录。用 `Get-FileHash` 对照 `SHA256SUMS`，在包含 `Setup.ps1` 的目录打开 PowerShell。
 
@@ -37,7 +48,14 @@ python -I -B -X utf8 examples/peer_demo.py
 
 安装桌面或工作进程会创建 `.venv` 并下载依赖。已有环境可以先运行 `.\Setup.ps1 -CheckOnly`。[指定 Python、更新和卸载](docs/operations.md#安装更新和移除)
 
+</details>
+
 ## 接入客户端
+
+使用 EXE 时，已识别的端自动配置。请在各端调用 `project_list` 核对 `client`，再尝试互派任务。
+
+<details>
+<summary>源码安装或其他 MCP 客户端的手动配置</summary>
 
 使用桌面或工作进程环境时，在安装目录运行以下命令。仅核心安装请把 `.\.venv\Scripts\python.exe` 换成 `python`。
 
@@ -50,6 +68,8 @@ python -I -B -X utf8 examples/peer_demo.py
 2. 重新连接，在每端调用 `project_list`，检查返回的 `client` 分别为 `hermes`、`dsh`。Codex 可用同样的 `--client codex`，已用安装器注册时跳过。
 3. 在发起端说“用 harness_workbench 把两批清单的去重检查派给 DSH，手动接手，附上验收标准”。在接收端说“查看分给我的任务，接手这条，核对后附证据结项”。也可以直接从桌面点 **新建任务**。
 4. 其他 MCP 客户端可以[登记独立名称](docs/operations.md#其他-mcp-客户端)。所有端使用同一个本机账户和状态目录。名称标识任务归属，只接入可信客户端。
+
+</details>
 
 <details>
 <summary>看实际派单窗口，了解哪些操作会调用模型</summary>

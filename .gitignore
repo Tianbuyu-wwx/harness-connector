@@ -16,6 +16,9 @@
 !/connector/*.yml
 !/tests/test_*.py
 !/tools/*.py
+!/installer/setup.iss
+!/installer/verify.ps1
+!/installer/windows.lock
 !/docs/*.md
 !/.github/workflows/ci.yml
 !/skills/codex-harness-routing/SKILL.md

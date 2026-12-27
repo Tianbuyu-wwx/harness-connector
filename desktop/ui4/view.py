@@ -254,6 +254,25 @@ class Board(QWidget):
         self.versionsBtn=button('版本对比','layers-3',self.show_versions,'ghost','比较副本、合并改动并解决冲突',34)
         self.header=add(box('h',(21,0,23,0),12),self.navbutton,self.brand,8,self.autobar,None,self.versionsBtn,self.pausebtn,self.devicebtn,self.configbtn,2,self.createbtn)
         self.header.setFixedHeight(68);root.addWidget(self.header);root.addWidget(line())
+        if sys.argv[1:]==['--setup']:
+            import json
+            try:
+                status=json.loads((center.HOME/'registration/status.json').read_text('utf8'))
+            except (OSError,ValueError):
+                status={}
+            names={'codex':'Codex','hermes':'Hermes','desktop':'DSH','acp':'DSH ACP'}
+            labels={'absent':'未检测到','ready':'已配置','conflict':'同名配置已保留',
+                    'invalid':'格式异常，已跳过','locked':'无法写入'}
+            items='    ·    '.join(n+'  '+labels.get(status.get(k),'待检查') for k,n in names.items())
+            note='重新打开已配置的客户端即可加载。以后安装新客户端，可从开始菜单运行「重新连接」。'
+            if any(status.get(k) not in ('ready','absent') for k in names):
+                note='已保留冲突或无法读取的配置。检查文件后，从开始菜单运行「重新连接」。'
+            elif not any(status.get(k)=='ready' for k in names):
+                note='可以先试用工作台。安装客户端后，从开始菜单运行「重新连接」。'
+            banner=box('h',(22,11,20,11),12,'#f4f3ff')
+            detail=add(box('v',0,5),txt(items,13,600,INK,True),txt(note,12,400,MUTED,True))
+            add(banner,glyph('route',ACCENT,18),(detail,1),button('知道了',None,banner.hide,'tint',h=32))
+            root.addWidget(banner)
         self.suggestedFolder=None;self.moveKey='';self.lastProbe=-99;self.probeId=None;self.probeJob=None
         # A watcher on a child directory can prevent Windows renaming its parent.
         # Reuse the list timer. No directory handles remain open between ticks.

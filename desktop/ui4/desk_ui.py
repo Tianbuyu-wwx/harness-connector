@@ -1,7 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Qt 5 primitives. Keep SVG files local and trusted. Fluent loads on dialog open."""
 from functools import lru_cache
-from PyQt5.QtCore import QBuffer, QIODevice
+from pathlib import Path
+import PyQt5
+from PyQt5.QtCore import QBuffer, QIODevice, QCoreApplication
+
+# Qt 5 can convert a non-ASCII Windows prefix to '?' before loading qwindows.dll.
+# Pass the installed wheel's Unicode path before creating any QApplication.
+_plugins = Path(PyQt5.__file__).resolve().parent / 'Qt5' / 'plugins'
+if _plugins.is_dir():
+    QCoreApplication.addLibraryPath(str(_plugins))
 import app_icons
 from PyQt5.QtCore import Qt, QSize, QByteArray
 from PyQt5.QtGui import QColor, QFont, QPainter, QIcon, QPixmap

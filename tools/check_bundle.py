@@ -46,6 +46,7 @@ def check():
         env.pop("OPENCODE_GO_API_KEY", None)
         files = set()
         rows = (out / "SHA256SUMS").read_text("ascii").splitlines()
+        rows = [row for row in rows if row.endswith(".zip")]
         assert len(rows) == 2
         for row in rows:
             checksum, name = row.split("  ")

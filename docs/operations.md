@@ -2,7 +2,7 @@
 
 ## 三端工作台
 
-用 [README 步骤](../README.md#接入客户端) 给每个客户端单独注册同名 stdio 服务 harness_workbench。确认每端启动参数中的 --client 与该端相符。默认状态目录为 %LOCALAPPDATA%\HarnessConnector，也可在所有客户端和桌面启动前设置相同的 HC_HOME 绝对路径。工作台数据库位于其中的 workbench/center.sqlite3。只使用本地磁盘，避免放在云同步目录。
+使用 [Windows 安装包](windows.md) 时，识别到的客户端会自动注册。源码用户可以用 [README 步骤](../README.md#接入客户端) 给每个客户端单独注册同名 stdio 服务 harness_workbench。确认每端启动参数中的 --client 与该端相符。默认状态目录为 %LOCALAPPDATA%\HarnessConnector，也可在所有客户端和桌面启动前设置相同的 HC_HOME 绝对路径。工作台数据库位于其中的 workbench/center.sqlite3。只使用本地磁盘，避免放在云同步目录。
 
 | 目的 | MCP 调用 | 注意事项 |
 | --- | --- | --- |
@@ -68,6 +68,8 @@ Windows 默认数据目录为 `%USERPROFILE%/AppData/Local/HarnessConnector`，`
 CI 使用全新环境和合成数据。核心没有需要缓存的第三方包。每次发布前核对实际暂存区、版本、README、变更说明与测试。
 
 ## 安装、更新和移除
+
+EXE 用户请看 [Windows 安装、备份和卸载](windows.md)。下文适用于独立源码包。
 
 先运行 `.\Setup.ps1 -CheckOnly`，需要桌面组件时加 `-Desktop` 检查依赖清单。此步只检查解释器和安装文件，不创建环境、快捷方式或 Codex 配置。只在信任当前 PATH 和本机安装目录时使用自动查找。
 

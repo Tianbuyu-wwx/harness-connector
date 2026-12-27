@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.0
+
+- Added an offline, per-user Windows x64 installer with private CPython and desktop libraries. Kept the separate MIT and GPLv3 source downloads.
+- Detect Codex, Hermes and DSH, register local stdio profiles, and report conflicts without replacing user-managed services. Added Start menu repair, reversible registration and clean Windows installation tests.
+
 ## 0.5.1
 
 - Discover the installed Windows desktop applications and read their icons from local package resources, executables or icon files. Cache results in memory for the session. Use an independent fallback per peer.

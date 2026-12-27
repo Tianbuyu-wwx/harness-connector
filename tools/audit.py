@@ -28,6 +28,7 @@ def approved(path):
         return True
     return re.fullmatch(
         r"(?:\.gitattributes|\.gitignore|README(?:\.en)?\.md|LICENSE|CHANGELOG\.md|SECURITY\.md|hc\.py|Setup\.ps1|AGENTS\.md|"
+        r"installer/(?:setup\.iss|verify\.ps1|windows\.lock)|"
         r"connector/(?:[a-z_]+\.py|(?:model|restricted)\.yml)|tests/test_[a-z_]+\.py|"
         r"workbench/(?:[a-z0-9_]+\.py|(?:answer|edit)\.json|requirements\.txt)|examples/(?:check_batch|peer_demo)\.py|"
         r"desktop/ui4/(?:[a-z0-9_]+\.py|mark\.svg|LUCIDE-LICENSE)|"
@@ -46,7 +47,7 @@ def audit():
             raise SystemExit("Install PyYAML for the release check")
     else:
         jobs = yaml.safe_load(workflow)["jobs"]
-        for job in ("verify", "desktop"):
+        for job in ("verify", "desktop", "release-windows"):
             if not jobs[job]["steps"] or not all(isinstance(s.get("run", ""), str) for s in jobs[job]["steps"]):
                 problems.append("workflow steps invalid")
     for p in paths:

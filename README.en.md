@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**　|　[Download](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest) · [Quick start](#quick-start) · [Connect clients](#connect-clients) · [Migration](#migration)
 
-[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.5.1** · Windows first · Single user · MIT core · Optional GPLv3 desktop
+[![Verify](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/Tianbuyu-wwx/harness-connector/actions/workflows/ci.yml)　**0.6.0** · Windows first · Single user · MIT core · Optional GPLv3 desktop
 
 **Give Codex, Hermes and DeepSeek Harness (DSH) a shared task board.** Start with any two. Each can assign work, report progress, pass a task on and return evidence under the same ID. Other local stdio MCP clients can join too.
 
@@ -15,6 +15,17 @@ For example, DSH reports a failing import test. Codex checks the impact and hand
 **Automatic app icons.** The workbench reads the icons of installed Codex, Hermes and DSH desktop apps locally. A missing or unreadable icon falls back to a generic symbol for that peer. Manual handoffs stay available. Check **我的电脑 → 三端与运行** for detection status. Reopen the workbench after installing or updating an app.
 
 ## Quick start
+
+**[Download the Windows x64 installer](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.6.0/Harness-Connector-0.6.0-windows-x64.exe)** · [SHA-256 checksums](https://github.com/Tianbuyu-wwx/harness-connector/releases/download/v0.6.0/SHA256SUMS)
+
+1. On Windows 10 or 11, open the EXE and click **Install**. The per-user installer includes a private Python runtime and desktop libraries. It works offline. The installer is unsigned. Verify the source and checksum before running it.
+2. The first launch shows registration results for Codex, Hermes and DSH. Reopen configured clients to load their MCP tools. You can open the workbench without any clients. For clients installed later, use **Start → Harness Connector → Reconnect clients**.
+3. Select **新建任务** in the Chinese desktop UI, choose a recipient and send a task. For example, have DSH check for duplicate paper IDs and Hermes review the results. Execution is manual by default. Automatic jobs require client access and relevant permissions.
+
+[Installation, backups and removal](docs/windows.md#english)
+
+<details>
+<summary>Source installation and offline example (skip if you used the EXE)</summary>
 
 Use Python **3.11 or 3.12** on Windows. Download the `core` archive from [Releases](https://github.com/Tianbuyu-wwx/harness-connector/releases/latest). For the UI, get the matching `desktop` archive. Compare `Get-FileHash` with `SHA256SUMS`, extract both into one permanent folder and open PowerShell next to `Setup.ps1`.
 
@@ -37,7 +48,14 @@ Choose one setup command.
 
 Desktop and worker setup create a `.venv` and download dependencies. Check prerequisites with `.\Setup.ps1 -CheckOnly`. To choose an interpreter, add `-Python` followed by its full path.
 
+</details>
+
 ## Connect clients
+
+The installer registers detected clients. Reopen them and call `project_list` in each to verify its `client` identity before sending work.
+
+<details>
+<summary>Manual settings for source installs and other MCP hosts</summary>
 
 From the install folder, print one configuration per client. For core-only mode, replace `.\.venv\Scripts\python.exe` with `python`.
 
@@ -50,6 +68,8 @@ From the install folder, print one configuration per client. For core-only mode,
 2. Reconnect. Call `project_list` from each host and verify `client` is `hermes` or `dsh` as appropriate. For Codex, use `--client codex` or the automatic registration above.
 3. Ask the sender to create a manual deduplication task for DSH. In DSH, ask for “my open tasks”, accept the task and finish with evidence. The desktop **新建任务** button also creates tasks.
 4. For another MCP host, add a mailbox name such as `editor` to `%LOCALAPPDATA%\HarnessConnector\workbench\peers.txt`, one per line. Up to two extra names are supported. Use 1–14 lowercase letters, digits, hyphens or underscores, starting with a letter. Restart all peers and run the same command with `--client editor`. All clients must share the same account and state directory. Mailbox names are routing labels, with no independent authentication.
+
+</details>
 
 <details>
 <summary>See the dispatch form and automatic execution options</summary>
