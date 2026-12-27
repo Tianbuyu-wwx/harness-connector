@@ -253,7 +253,7 @@ class Board(QWidget):
         self.configbtn=button('设置','settings-2',self.settings,'ghost','运行设置')
         self.devicebtn=button('连接管理','cpu',self.connections,'ghost','客户端、配置与连接检测')
         self.createbtn=button('新建任务','plus',self.create,'primary',h=38)
-        self.versionsBtn=button('版本对比','layers-3',self.show_versions,'ghost','比较副本、合并改动并解决冲突',34)
+        self.versionsBtn=button('首页','layers-3',self.home,'ghost','开始与接续工作',34)
         self.header=add(box('h',(21,0,23,0),12),self.navbutton,self.brand,8,self.autobar,None,self.versionsBtn,self.pausebtn,self.devicebtn,self.configbtn,2,self.createbtn)
         self.header.setFixedHeight(68);root.addWidget(self.header);root.addWidget(line())
         if sys.argv[1:]==['--setup']:
@@ -943,13 +943,20 @@ class Board(QWidget):
             a.triggered.connect(lambda _,f=fn:f())
         pop.exec_(button.mapToGlobal(QPoint(0,button.height())))
         pop.deleteLater()
+    def home(self):
+        from home_ui import Home
+        if getattr(self,'welcome',None) and self.welcome.isVisible():
+            self.welcome.raise_()
+            return
+        self.welcome=Home(self)
+        self.welcome.show()
     def connections(self):
         from connections_ui import Manager
         Manager(self).exec_()
     def menu_nav(self):
         rows=[(b.name,lambda k=k:self.change('state',k),self.state==k) for k,b in self.views.items()]
         rows+=[None]+[(ACTOR[k],lambda k=k:self.change('owner',k),self.owner==k) for k in ENDS]
-        rows+=[None,('项目概览',self.overview,None),('项目工作台',self.studio,None),('连接管理',self.connections,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
+        rows+=[None,('首页',self.home,None),('版本对比',self.show_versions,None),('项目概览',self.overview,None),('项目工作台',self.studio,None),('连接管理',self.connections,None),('我的电脑',self.device,None),('运行设置',self.settings,None),('项目权限',self.permissions,None),('恢复接单' if self.ctl['paused'] else '暂停接单',self.pause,None)]
         self.main_menu(self.navbutton,rows)
     def filters(self):
         from continuity import saved_filters
@@ -1041,6 +1048,7 @@ class Board(QWidget):
             self.api('task_update',**kw,action='cancel',note=s);self.reset(t['id'])
         w.finish('确认取消',save)
     def closeEvent(self,e):
+        if getattr(self,'welcome',None):self.welcome.close()
         self.timer.stop();self.queryTimer.stop()
         if self.live:
             import json
@@ -1102,4 +1110,6 @@ def main():
         if isinstance(e,(sqlite3.Error,ValueError,OSError)):win.notice(str(e)[:70])
         else:win.notice('界面操作失败，请刷新后再试')
     sys.excepthook=error;win.show()
+    if not ident:
+        QTimer.singleShot(100,win.home)
     app.exec_()

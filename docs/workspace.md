@@ -15,3 +15,11 @@ Register multiple manual identities under Connection management. OpenCode CLI 2.
 在连接管理中增加一个标准 MCP 身份，选中后打开「模型与执行器」。输入本机服务地址和模型，只能引用以 HC_MODEL_ 开头的环境变量。必须自行确认该服务免费且不转发。重启工作台后选择此端，勾选自动执行并逐单核对发送材料。仅本人可发起纯文字请求，不能读取工程或调用工具。回执必须为包含 status、answer、evidence、next_step 的 JSON。配置变化、拒绝、超时或中断均停止，按原任务查看结果。OpenCode CLI 的权限与会话隔离尚未通过自动执行验收，保留手动接入。
 
 Use an explicitly confirmed, free loopback Chat Completions service with a separate identity. Model and account references are pinned to a delivery. OpenCode stays manual. Hosted providers are not enabled by this adapter.
+
+## 0.11.0
+
+新增工作台首页、离线首单、三种模板和独立的本机历史归档。修复长草稿退出确认在离屏模式下崩溃的问题。
+
+首页可继续上次项目，或在收件箱直接创建工作。离线体验在共享库中生成一条明确标记的示例任务，核对 6 条中重复的 P03 后自行验收。使用左上菜单查看版本对比、权限和设置。历史浏览按来源分页，选择个人或旧版条目后预览归档字段。副本带原编号，重复归档同一版本不会新增记录。原库保持只读，归档不进入共享检索。
+
+The start screen includes an offline review exercise, three editable templates, and a local history browser. Selected history fields can be archived without entering the shared index or enabling execution.

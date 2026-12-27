@@ -1,5 +1,10 @@
 # Changes
 
+## 0.11.0
+
+- 新增工作台首页、离线首单、三种模板和独立的本机历史归档。修复长草稿退出确认在离屏模式下崩溃的问题。
+- The start screen includes an offline review exercise, three editable templates, and a local history browser. Selected history fields can be archived without entering the shared index or enabling execution.
+
 ## 0.10.0
 
 - 执行器与身份分开配置。新增本地 Chat Completions 文本执行器，支持多个实例、账户引用、超时、取消及重复请求保护。

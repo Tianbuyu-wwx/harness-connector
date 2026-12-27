@@ -172,6 +172,16 @@ def check():
     manager.pick.setCurrentIndex(manager.pick.findData("opencode"))
     assert manager.key.text() == "opencode"
     manager.close()
+    from home_ui import Home, Archive
+    welcome = Home(board)
+    welcome.show()
+    welcome.demo.click()
+    QTest.qWait(250)
+    assert board.cur["task"]["title"].startswith("离线示例")
+    assert board.cur["review_state"] == "pending"
+    archive = Archive(board)
+    assert archive.list.count() > 0
+    archive.close()
     board.close()
     app.processEvents()
     print("Installed desktop and first-run banner rendered", VERSION, flush=True)

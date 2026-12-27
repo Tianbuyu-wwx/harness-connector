@@ -101,13 +101,31 @@ def group(name,w):
 def card(sym,title,desc):
     return add(box('h',(14,11,14,11),10,'#f4f4fd',9),glyph(sym,ACCENT,18),(add(box('v',0,3),txt(title,14,600,'#433ba6',True),txt(desc,12,400,MUTED,True)),1))
 def ask(win,title,summary,yes):
-    dlg=QMessageBox(win);dlg.setWindowTitle(title);dlg.setFont(font(14));dlg.setMinimumWidth(390)
-    dlg.setStyleSheet('QMessageBox{background:white;}QMessageBox QLabel{color:#28334c;padding:8px 6px;}QMessageBox QPushButton{min-width:90px;height:33px;border-radius:7px;color:#364361;background:#f4f5fa;border:1px solid #dce0ea;}QMessageBox QPushButton:focus{border:1px solid #796fea;}QMessageBox QPushButton:hover{background:#e9ebf8;}')
-    dlg.setTextFormat(Qt.PlainText);dlg.setText(summary)
-    ok=dlg.addButton(yes,QMessageBox.AcceptRole)
-    ok.setStyleSheet('QPushButton{background:#5147d7;color:white;border:1px solid #5147d7;}QPushButton:hover{background:#4135b7;}QPushButton:focus{border:2px solid #241c7a;}')
-    no=dlg.addButton('返回检查',QMessageBox.RejectRole);dlg.setDefaultButton(no);dlg.setEscapeButton(no)
-    dlg.exec_();return dlg.clickedButton()==ok
+    from PyQt5.QtWidgets import QVBoxLayout,QHBoxLayout,QPushButton
+    dlg=QDialog(win)
+    dlg.setWindowTitle(title)
+    dlg.resize(min(540,win.screen().availableGeometry().width()-36), min(420,max(170,160+len(summary)//2)))
+    layout=QVBoxLayout(dlg)
+    text=QPlainTextEdit()
+    text.setReadOnly(True)
+    text.setPlainText(summary)
+    text.setFont(font(14))
+    layout.addWidget(text)
+    bar=QHBoxLayout()
+    bar.addStretch()
+    no=QPushButton('返回检查')
+    ok=QPushButton(yes)
+    ok.setAutoDefault(False)
+    no.setDefault(True)
+    no.clicked.connect(dlg.reject)
+    ok.clicked.connect(dlg.accept)
+    for b in (no,ok):
+        b.setMinimumSize(96,34)
+        bar.addWidget(b)
+    layout.addLayout(bar)
+    no.setFocus()
+    return dlg.exec_()==QDialog.Accepted
+
 def guard(w,fn):
     try:return fn()
     except (ValueError,OSError,sqlite3.Error,KeyError,IndexError) as e:
