@@ -198,6 +198,19 @@ def check():
     reopened = Workflow(board)
     assert reopened.rows[0]["task"] == first and reopened.pause.text()=="继续"
     reopened.close()
+    import artifacts
+    from artifacts_ui import Evidence
+    sample = HOME / "proof.csv"
+    sample.write_bytes(b"id,count\na,5")
+    with center.connect(write=True) as c:
+        n = artifacts.propose(c,"inbox",sample)
+        artifacts.decide(c,n,True)
+    panel = Evidence(board)
+    assert panel.rows[0]["current"]=="已采纳"
+    sample.write_bytes(b"id,count\na,6")
+    panel.refresh()
+    assert panel.rows[0]["current"]=="内容已变化"
+    panel.close()
     board.close()
     app.processEvents()
     print("Installed desktop and first-run banner rendered", VERSION, flush=True)

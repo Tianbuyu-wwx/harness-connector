@@ -39,3 +39,11 @@ Recommendations are optional. Set independent daily caps for a project and execu
 左上菜单选择「多步工作流」。两批材料可分别手动派发，验收后再合并、交给另一身份核对。若无需补充，填理由跳过条件步骤。暂停只阻止新步骤。结果未知先查原编号，已取消的步骤最多重新安排两次。工程流程须先用项目授权副本完成修改和测试，再关联同一项目版本的任务编号。最后一步检查已写回的实际状态，流程自身没有执行、授权或写回权限。
 
 Open Workflows from the top-left menu. Manual steps are persisted with their original IDs. Pausing blocks new dispatches. Engineering work and publication require the existing explicit grants and separate review.
+
+## 0.14.0
+
+新增成果与来源清单，支持本机采纳、同名冲突、版本复核、撤销和跨端回查摘要。
+
+左上菜单打开「成果与来源」。选文件或目录后先查看路径、摘要和覆盖范围，再采纳。目录仅记录首层名称、大小和修改时间，普通 Git 仓库另核对可读的 HEAD。文本按 UTF-8，DOCX 读取元数据页数，XLSX 核对工作表结构，CSV 检查列宽，PDF 与 EXE 只核对标记或文件头。代码执行和安装器启动证据另走授权测试与发行验收。已验收任务可关联快照，其他端通过 task_get 查看指纹。文件是否仍相同需在本机点击重新核对，离线与已撤销均不算有效。
+
+Select a local file or shallow directory. Recheck evidence and compare revisions explicitly. MCP receives approved snapshot identifiers and hashes only. Format checks do not establish correctness or execute files.

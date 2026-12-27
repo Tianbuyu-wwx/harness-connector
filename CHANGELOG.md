@@ -1,5 +1,10 @@
 # Changes
 
+## 0.14.0
+
+- 新增成果与来源清单，支持本机采纳、同名冲突、版本复核、撤销和跨端回查摘要。
+- Select a local file or shallow directory. Recheck evidence and compare revisions explicitly. MCP receives approved snapshot identifiers and hashes only. Format checks do not establish correctness or execute files.
+
 ## 0.13.0
 
 - 新增可暂停的资料核对与工程修改流程。步骤绑定原任务、项目版本和回执，支持两步并行、条件跳过和人工审批。

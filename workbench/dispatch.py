@@ -67,6 +67,8 @@ def call_locked(m,c,actor,name,a):
             j=c.execute('SELECT receipt FROM jobs3 WHERE n=?',(d['n'],)).fetchone()
             if j and j[0]:output['project_receipt']=json.loads(j[0])
             if d['materials'] and actor in ('user',d['owner'],output['task']['sender']):output['materials']=d['materials']
+        import artifacts
+        output["artifacts"]=artifacts.public(c,output["task"])
         return review.detail(m,c,output,a)
     if name=='task_retry':
         t=m.task(c,a['id'])
